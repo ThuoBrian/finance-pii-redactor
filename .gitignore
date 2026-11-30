@@ -89,11 +89,14 @@ _legacy/
 *.csv
 *.tsv
 # Screenshots and scans can show real documents. Images the repo does need
-# live under assets/ or docs/images/ and must be made up.
+# live under assets/ or docs/images/ and must be made up. The IPA logo lives
+# in frontend/src/assets/ and is copied into the built bundle.
 *.png
 *.jpg
 *.jpeg
 !assets/**
+!frontend/src/assets/**
+!finance_redactor/presentation/static/assets/ipa-logo*.png
 !docs/images/**
 # data/ is the local-only drop point for the master list and real input
 # documents: ignore everything in it whatever the extension, keep the README.
