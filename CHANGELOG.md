@@ -8,6 +8,11 @@ the `version` field in `pyproject.toml`.
 
 ### Changed
 
+- **IPA branding.** The top bar shows the Innovations for Poverty Action
+  logo (the white version in dark mode) with a thin IPA Green stripe above
+  it. Buttons, links and the focus outline use IPA Dark Green in place of
+  blue, so white labels stay easy to read. Wording and behaviour are
+  unchanged.
 - **A more polished look.** White cards on a soft grey page, gentle
   shadows instead of a border around everything, clearer headings, and
   proper icons in place of text symbols. Loading screens show placeholder

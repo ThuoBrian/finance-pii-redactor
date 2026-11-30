@@ -35,7 +35,7 @@
    Surfaces, back to front: bg (the page) < card (raised panels, inputs,
    menus) < surface / surface-2 (tints inside a card: hover, selected). */
 :root {
-  --bg: #f6f7f9;
+  --bg: #f6f8f7;
   --card: #ffffff;
   --surface: #f1f4f8;
   --surface-2: #e8ecf2;
@@ -43,11 +43,12 @@
   --muted: #475569;
   --border: #64748b; /* control edges */
   --border-soft: #e2e8f0; /* dividers and card hairlines only */
-  --primary: #2563eb; /* white label text 5.17:1 */
-  --primary-hover: #1d4ed8;
-  --primary-soft: #eff4ff;
-  --ring: #2563eb;
-  --link: #1d4ed8;
+  --primary: #155240; /* IPA Dark Green; white label text 9:1 */
+  --primary-hover: #0f3d30;
+  --primary-soft: #eaf5ec;
+  --ring: #155240;
+  --link: #155240;
+  --accent: #49ac57; /* IPA Green: decoration only, too light for text */
   --danger: #b91c1c;
   --danger-solid: #b91c1c; /* filled buttons: white label 6.5:1 */
   --danger-soft: #fef2f2;
@@ -73,10 +74,10 @@
     --muted: #a7b1c2;
     --border: #6b7586;
     --border-soft: #262c38;
-    --primary-hover: #1d4ed8;
-    --primary-soft: #16213a;
-    --ring: #60a5fa;
-    --link: #93c5fd;
+    --primary-hover: #0f3d30;
+    --primary-soft: #11241c;
+    --ring: #49ac57;
+    --link: #7fd08a;
     --danger: #f87171;
     --danger-soft: #2a1416;
     --warn: #fbbf24;
@@ -105,6 +106,7 @@
   --color-primary-hover: var(--primary-hover);
   --color-primary-soft: var(--primary-soft);
   --color-ring: var(--ring);
+  --color-accent: var(--accent);
   --color-link: var(--link);
   --color-danger: var(--danger);
   --color-danger-solid: var(--danger-solid);

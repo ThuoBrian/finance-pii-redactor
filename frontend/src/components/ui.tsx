@@ -191,7 +191,7 @@ export function ShieldMark({ className = "h-8 w-8" }: { className?: string }) {
   return (
     <span
       aria-hidden
-      className={`inline-flex shrink-0 items-center justify-center rounded-lg bg-gradient-to-b from-[#3b82f6] to-[#1d4ed8] shadow-sm ring-1 ring-inset ring-white/15 ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-lg bg-gradient-to-b from-[#49ac57] to-[#155240] shadow-sm ring-1 ring-inset ring-white/15 ${className}`}
     >
       <svg viewBox="0 0 24 24" className="h-[62%] w-[62%]" fill="none">
         <path
