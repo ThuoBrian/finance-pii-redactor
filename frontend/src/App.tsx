@@ -12,6 +12,8 @@ import { Stepper, type StepIndex } from "./components/Stepper";
 import { UploadStep } from "./components/UploadStep";
 import { Icon } from "./components/Icon";
 import { Badge, Button, Modal, Notice, ShieldMark } from "./components/ui";
+import ipaLogo from "./assets/ipa-logo.png";
+import ipaLogoWhite from "./assets/ipa-logo-white.png";
 
 const FORMAT_LABEL = { excel: "Excel", pdf: "PDF", docx: "Word" } as const;
 
@@ -113,9 +115,13 @@ export default function App() {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-20 border-b border-border-soft bg-card/80 backdrop-blur-md backdrop-saturate-150">
+      <header className="sticky top-0 z-20 border-t-[3px] border-t-accent border-b border-border-soft bg-card/80 backdrop-blur-md backdrop-saturate-150">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4">
-          <ShieldMark />
+          <picture className="shrink-0">
+            <source srcSet={ipaLogoWhite} media="(prefers-color-scheme: dark)" />
+            <img src={ipaLogo} alt="Innovations for Poverty Action" className="h-8 w-auto" />
+          </picture>
+          <span aria-hidden className="h-6 w-px shrink-0 bg-border-soft" />
           <span className="truncate text-[0.95rem] font-semibold tracking-tight">
             Finance PII Redactor
           </span>

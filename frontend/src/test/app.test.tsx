@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -90,6 +90,12 @@ describe("App shell", () => {
     renderApp();
     expect(await screen.findByText("3 names")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Upload a file" })).toBeInTheDocument();
+  });
+
+  it("shows the IPA logo in the top bar", async () => {
+    renderApp();
+    const banner = await screen.findByRole("banner");
+    expect(within(banner).getByRole("img", { name: "Innovations for Poverty Action" })).toBeInTheDocument();
   });
 
   it("rejects an unsupported file without calling the server", async () => {
