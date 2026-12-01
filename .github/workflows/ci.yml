@@ -11,12 +11,14 @@ concurrency:
 
 jobs:
   lint-and-test:
-    # macOS too: a dependency pin that ships no macOS wheel (as onnxruntime
-    # did for Intel Macs) should fail here, not on a user's machine.
+    # Windows first: most users are on it, and its bugs (path case, console
+    # output, line endings) don't show on the others. macOS too: a dependency
+    # pin that ships no macOS wheel (as onnxruntime did for Intel Macs) should
+    # fail here, not on a user's machine.
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [windows-latest, ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - name: Check out repository
