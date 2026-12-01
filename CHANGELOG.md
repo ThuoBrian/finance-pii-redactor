@@ -19,6 +19,11 @@ the `version` field in `pyproject.toml`.
 
 ### Changed
 
+- **A tidier first setup.** The name model download shows one progress bar
+  in megabytes ("[#####-----] 52%  580 of 1,110 MB") instead of several
+  overlapping bars and a warning about a missing package. The black window
+  also no longer shows four harmless library warnings when the name model
+  loads; real errors still appear.
 - **IPA branding.** The top bar shows the Innovations for Poverty Action
   logo (the white version in dark mode) with a thin IPA Green stripe above
   it. Buttons, links and the focus outline use IPA Dark Green in place of

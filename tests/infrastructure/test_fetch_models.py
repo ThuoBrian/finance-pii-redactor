@@ -34,6 +34,7 @@ def hub(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
         return str(tmp_path)
 
     monkeypatch.setattr(fetch_models, "snapshot_download", snapshot_download)
+    monkeypatch.setattr(fetch_models, "_total_bytes", lambda *_: 2 * fetch_models._MB)
     Hub.cached, Hub.downloads = set(), []
     return Hub
 
@@ -59,3 +60,40 @@ def test_missing_models_download_the_pinned_revision(hub) -> None:
         (DEFAULT_SETTINGS.gliner_model, DEFAULT_SETTINGS.gliner_revision),
         ("example/tokenizer", None),
     ]
+
+
+def test_download_shows_one_bar_in_megabytes(hub, capsys) -> None:
+    fetch_models.fetch(DEFAULT_SETTINGS)
+
+    out = capsys.readouterr().out
+    assert "part 1 of 2" in out and "part 2 of 2" in out
+    assert "100%  2 of 2 MB" in out
+
+
+def test_a_failed_download_is_raised(hub, monkeypatch: pytest.MonkeyPatch) -> None:
+    def offline(*_args, **kwargs):
+        if kwargs.get("local_files_only"):
+            raise LocalEntryNotFoundError("not cached")
+        raise ConnectionError("no internet")
+
+    monkeypatch.setattr(fetch_models, "snapshot_download", offline)
+
+    with pytest.raises(ConnectionError):
+        fetch_models.fetch(DEFAULT_SETTINGS)
+
+
+def test_bar_counts_up_to_the_total_and_no_further() -> None:
+    mb = fetch_models._MB
+    assert fetch_models._bar(0, 4 * mb).endswith("  0%  0 of 4 MB")
+    assert "#" * 15 + "-" * 15 in fetch_models._bar(2 * mb, 4 * mb)
+    assert fetch_models._bar(9 * mb, 4 * mb).endswith("100%  4 of 4 MB")
+    assert fetch_models._bar(3 * mb, 0) == "3 MB"
+
+
+def test_bytes_on_disk_counts_partial_files(tmp_path: Path) -> None:
+    (tmp_path / "blobs").mkdir()
+    (tmp_path / "blobs" / "abc.incomplete").write_bytes(b"x" * 10)
+    (tmp_path / "config.json").write_bytes(b"x" * 5)
+
+    assert fetch_models._bytes_on_disk(tmp_path) == 15
+    assert fetch_models._bytes_on_disk(tmp_path / "missing") == 0
