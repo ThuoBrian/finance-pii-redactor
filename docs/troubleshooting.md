@@ -7,6 +7,8 @@ This file records known errors, edge cases, and their solutions when developing 
 - [Environment and setup](#environment-and-setup)
   - [`uv` is not found when running `run.sh` or `run.bat`](#uv-is-not-found-when-running-runsh-or-runbat)
   - [`en_core_web_lg` spaCy model fails to download](#en_core_web_lg-spacy-model-fails-to-download)
+  - [The name model could not be downloaded](#the-name-model-could-not-be-downloaded)
+  - [Scans got slower, Review shows more false positives, or disk space dropped](#scans-got-slower-review-shows-more-false-positives-or-disk-space-dropped)
   - [`run.bat` crashes with `'────' is not recognized` or `do was unexpected at this time`](#runbat-crashes-with--is-not-recognized-or-do-was-unexpected-at-this-time)
   - [The app fails to start because port 8501 is in use](#the-app-fails-to-start-because-port-8501-is-in-use)
   - [After updating, the app stops with `No module named ...`](#after-updating-the-app-stops-with-no-module-named-)
@@ -61,6 +63,18 @@ This file records known errors, edge cases, and their solutions when developing 
 - **Symptom:** `uv sync` fails while installing `en_core_web_lg`, or hangs during first-run setup.
 - **Cause:** No internet connection or firewall blocking `https://github.com/explosion/spacy-models`. The model is a normal pinned dependency (a wheel URL in `pyproject.toml`) installed by `uv sync` — there is no separate `spacy download` step to fall back to.
 - **Solution:** Get a working connection to `https://github.com/explosion/spacy-models` (check firewall/proxy rules), then re-run `uv sync --python 3.12`. Running `python -m spacy download en_core_web_lg` instead does **not** fix a `uv sync` failure — it installs the model outside `uv`'s dependency resolution, out of sync with the pinned version in `pyproject.toml`.
+
+### The name model could not be downloaded
+
+- **Symptom:** The black window says "The name model could not be downloaded." on first start or after an update. Or, for a developer, the app fails on the first scan with `LocalEntryNotFoundError ... outgoing traffic has been disabled`.
+- **Cause:** The second name model (GLiNER, about 1.1 GB) is downloaded from `https://huggingface.co` once, by `run.bat` / `run.sh` before the app starts (`finance_redactor/infrastructure/detection/fetch_models.py`). The app itself never goes online: `app.py` turns Hugging Face network access off, so a model that was never downloaded fails loudly instead of being fetched mid-scan. A firewall or proxy blocking huggingface.co, or skipping `just setup`, leaves it missing.
+- **Solution:** Get a working connection to `https://huggingface.co`, then start the app again; the download resumes. Developers: run `just setup` (or `uv run python -m finance_redactor.infrastructure.detection.fetch_models`) before `just run`. Once downloaded, starting the app needs no internet.
+
+### Scans got slower, Review shows more false positives, or disk space dropped
+
+- **Symptom:** After the update that added GLiNER, a scan takes several times longer, Review lists more terms that are not names (about 5 per document instead of 2), and about 1.7 GB of disk space is gone.
+- **Cause:** By design. GLiNER runs alongside spaCy and can only add findings. On the detection test set it cut names left readable from 138 to 12, at the cost of more false positives and slower scans (see `just eval`). The model lives in each user's Hugging Face cache (`%USERPROFILE%\.cache\huggingface` on Windows, `~/.cache/huggingface` elsewhere), and PyTorch in the app's `.venv`.
+- **Solution:** Untick false positives in Review, as before; don't raise the threshold to hide them (a missed name is a leak). Deleting the app folder leaves the model behind: delete the `models--urchade--gliner_multi_pii-v1` and `models--microsoft--mdeberta-v3-base` folders in that cache to reclaim the space. Developers can turn GLiNER off with `gliner_model=None` in `Settings` (`finance_redactor/config.py`), and compare with `just eval --no-gliner`.
 
 ### `run.bat` crashes with `'────' is not recognized` or `do was unexpected at this time`
 
