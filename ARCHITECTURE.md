@@ -20,7 +20,7 @@ app.py  wires concrete infrastructure into the application services
 | --- | --- | --- | --- |
 | Domain | `finance_redactor/domain/` | Pure logic: entities, pseudonymization, name variants, fuzzy suggestions, overlap rules, PDF text normalization, table columns from OCR lines, master-list quality findings | standard library only |
 | Application | `finance_redactor/application/` | One use case per format (`redact_excel.py`, `redact_pdf.py`, `redact_docx.py`), the `Protocol` ports they depend on (`ports.py`), and result DTOs (`results.py`) | domain, pandas |
-| Infrastructure | `finance_redactor/infrastructure/` | Adapters: `detection/` (Presidio, spaCy, pattern matching), `documents/` (openpyxl, PyMuPDF, python-docx), `ocr/` (RapidOCR, for scanned PDF pages), `names/` (master-list workbook reader) | domain, `config`, third-party libraries |
+| Infrastructure | `finance_redactor/infrastructure/` | Adapters: `detection/` (Presidio, spaCy, GLiNER, pattern matching), `documents/` (openpyxl, PyMuPDF, python-docx), `ocr/` (RapidOCR, for scanned PDF pages), `names/` (master-list workbook reader) | domain, `config`, third-party libraries |
 | Presentation | `finance_redactor/presentation/` | The local web API (`api/`: FastAPI routers per format, plus master list, uploads, downloads), the in-memory job store (`jobs.py`), request checks (`security.py`), response models (`schemas.py`), presenters that turn results into UI-ready tables and wording, and the built React bundle (`static/`) | application, domain, `config`, FastAPI, pandas |
 
 `finance_redactor/config.py` holds `Settings`, the single source of tunable
@@ -113,7 +113,7 @@ docs pages (`/docs`, `/openapi.json`) are off.
 
 ## Caching
 
-- **NLP engine.** The spaCy model loads once per process.
+- **NLP engine.** The spaCy model and the GLiNER model each load once per process.
 - **Master-list bundle.** Parsed rows, recognizers and the detection engine
   (`_build_master_list_bundle`), cached on the workbook's path and
   modification time and rebuilt when either changes, on the next request

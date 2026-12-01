@@ -1,7 +1,7 @@
 """Presidio-backed PII detector.
 
 Implements the :class:`PiiDetector` port. It is the only place that knows about
-``AnalyzerEngine`` and the spaCy NLP engine. Library-specific
+``AnalyzerEngine``, the spaCy NLP engine and the optional GLiNER model. Library-specific
 ``RecognizerResult`` objects are translated into the domain's
 :class:`PiiDetection` at this boundary, so nothing upstream depends on Presidio.
 Replacement (pseudonymization) is handled in the domain, not here.
@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from presidio_analyzer import AnalyzerEngine, RecognizerResult
+from presidio_analyzer import AnalyzerEngine, EntityRecognizer, RecognizerResult
 from presidio_analyzer.nlp_engine import NlpEngine, NlpEngineProvider
 
 from finance_redactor.config import Settings
@@ -42,12 +42,15 @@ class PresidioEngine:
         settings: Settings,
         recognizers: Sequence[CustomNameRecognizer] = (),
         nlp_engine: NlpEngine | None = None,
+        model_recognizers: Sequence[EntityRecognizer] = (),
     ) -> None:
         """Build the analyzer (spaCy model + custom recognizers).
 
         ``nlp_engine`` can be injected so the heavy spaCy model is loaded once
         and cached while the lightweight master-list recognizers are rebuilt on
-        every run. When omitted, a new engine is created.
+        every run. When omitted, a new engine is created. ``model_recognizers``
+        (the GLiNER pass, see ``_create_gliner``) are passed in the same way, so
+        their heavy model also loads once.
         """
         self._settings = settings
         if nlp_engine is None:
@@ -60,6 +63,7 @@ class PresidioEngine:
         # only the labelled Kenyan formats and addresses need adding.
         for recognizer in [
             *recognizers,
+            *model_recognizers,
             *build_financial_recognizers(),
             *build_address_recognizers(),
         ]:
@@ -80,6 +84,25 @@ class PresidioEngine:
         }
         provider = NlpEngineProvider(nlp_configuration=configuration)
         return provider.create_engine()
+
+    @staticmethod
+    def _create_gliner(settings: Settings) -> EntityRecognizer | None:
+        """Load the GLiNER name model, or None when it is turned off.
+
+        Presidio unions every recognizer's results, so this can only add
+        detections; spaCy and the master list run exactly as before. Only
+        people and organizations are kept, the two types it was measured on.
+        """
+        if settings.gliner_model is None:
+            return None
+        from presidio_analyzer.predefined_recognizers import GLiNERRecognizer
+
+        return GLiNERRecognizer(
+            model_name=settings.gliner_model,
+            entity_mapping={"person": "PERSON", "organization": "ORGANIZATION"},
+            threshold=settings.gliner_threshold,
+            revision=settings.gliner_revision,
+        )
 
     def analyze(
         self, text: str, entities: list[str], threshold: float

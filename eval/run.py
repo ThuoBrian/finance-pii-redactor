@@ -11,6 +11,7 @@ real ``data/`` folder is never read.
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import sys
 import tempfile
@@ -48,7 +49,7 @@ def main(argv: list[str] | None = None) -> int:
         names_dir = Path(tmp)
         if names_dir.resolve().is_relative_to(_REPO / "data"):
             raise SystemExit("refusing to run against the real data/ folder")
-        settings = Settings(names_dir=names_dir)
+        settings = _settings(names_dir, args)
         settings.master_list_file.write_bytes(built.master_list)
         outputs, detections = _redact_all(built, settings, ocr=args.ocr)
 
@@ -57,6 +58,11 @@ def main(argv: list[str] | None = None) -> int:
         "seed": args.seed,
         "size": args.size,
         "ocr": args.ocr,
+        "spacy_model": settings.spacy_model,
+        "gliner": settings.gliner_model,
+        "gliner_threshold": settings.gliner_threshold
+        if settings.gliner_model
+        else None,
         "seconds": round(time.perf_counter() - started, 1),
     }
     _print(report)
@@ -71,7 +77,28 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--size", type=int, default=200, help="number of documents")
     parser.add_argument("--ocr", action="store_true", help="include scanned PDFs")
     parser.add_argument("--baseline", type=Path, help="earlier report to compare")
+    parser.add_argument(
+        "--spacy-model", help="experiment: another spaCy model (e.g. en_core_web_trf)"
+    )
+    parser.add_argument(
+        "--no-gliner", action="store_true", help="spaCy only, as before GLiNER"
+    )
+    parser.add_argument(
+        "--gliner-threshold", type=float, help="experiment: GLiNER's own cut-off"
+    )
     return parser.parse_args(argv)
+
+
+def _settings(names_dir: Path, args: argparse.Namespace) -> Settings:
+    """Return the shipped settings, with any experiment overrides applied."""
+    settings = Settings(names_dir=names_dir)
+    if args.spacy_model:
+        settings = dataclasses.replace(settings, spacy_model=args.spacy_model)
+    if args.no_gliner:
+        settings = dataclasses.replace(settings, gliner_model=None)
+    if args.gliner_threshold is not None:
+        settings = dataclasses.replace(settings, gliner_threshold=args.gliner_threshold)
+    return settings
 
 
 def _redact_all(
@@ -90,7 +117,10 @@ def _redact_all(
             return "\n".join(line.text for line in engine.read(png))
 
     state = _build_master_list_bundle(
-        settings, PresidioEngine._create_nlp_engine(settings), None
+        settings,
+        PresidioEngine._create_nlp_engine(settings),
+        None,
+        PresidioEngine._create_gliner(settings),
     )
     excel = _excel_service(settings, state)
     docx = _docx_service(settings, state)
@@ -189,7 +219,16 @@ def _pct(value: float | None) -> str:
 def _write(report: dict[str, Any], args: argparse.Namespace) -> Path:
     _RESULTS.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    path = _RESULTS / f"seed{args.seed}-size{args.size}-{stamp}.json"
+    tag = "".join(
+        f"-{t}"
+        for t in (
+            args.spacy_model,
+            args.no_gliner and "nogliner",
+            args.gliner_threshold is not None and f"gliner{args.gliner_threshold}",
+        )
+        if t
+    )
+    path = _RESULTS / f"seed{args.seed}-size{args.size}{tag}-{stamp}.json"
     path.write_text(json.dumps(report, indent=2), encoding="utf-8")
     return path
 

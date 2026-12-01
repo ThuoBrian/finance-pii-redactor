@@ -140,10 +140,15 @@ if [ -n "$NEEDSYNC" ]; then
         exit 1
     }
     cp "$APP_DIR/uv.lock" "$SYNCED"
-    print_ok "Program is ready."
-else
-    print_ok "Program is ready."
 fi
+# The name model (GLiNER) is downloaded here, once, so the app itself never
+# goes online. Quick and offline when it is already on disk.
+PYTHONPATH="$APP_DIR" "$APP_DIR/.venv/bin/python" -m finance_redactor.infrastructure.detection.fetch_models || {
+    print_error "The name model could not be downloaded."
+    print_hint "Please check your internet connection, then run this again."
+    exit 1
+}
+print_ok "Program is ready."
 
 # -- 3. Launch the app --------------------------------------------------------
 print_ready

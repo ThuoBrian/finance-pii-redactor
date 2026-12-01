@@ -14,11 +14,20 @@ request that needs it.
 from __future__ import annotations
 
 import os
+
+# Models load from the local cache only; run.bat and run.sh download them
+# first (finance_redactor/infrastructure/detection/fetch_models.py). This must
+# come before the imports below: presidio_analyzer imports huggingface_hub and
+# transformers, which read these settings once, when they are imported.
+os.environ["HF_HUB_OFFLINE"] = "1"
+os.environ["TRANSFORMERS_OFFLINE"] = "1"
+
 import socket
 import threading
 import webbrowser
 
 from fastapi import FastAPI
+from presidio_analyzer import EntityRecognizer
 from presidio_analyzer.nlp_engine import NlpEngine
 
 from finance_redactor.application.ports import OcrEngine
@@ -48,7 +57,10 @@ PORT = int(os.environ.get("FPR_PORT", "8501"))
 
 
 def _build_master_list_bundle(
-    settings: Settings, nlp_engine: NlpEngine, mtime: float | None
+    settings: Settings,
+    nlp_engine: NlpEngine,
+    mtime: float | None,
+    gliner: EntityRecognizer | None = None,
 ) -> MasterListState:
     """Parse the master list and build its detection engine."""
     repo = MasterListRepository(
@@ -63,7 +75,12 @@ def _build_master_list_bundle(
         settings.custom_match_score,
     )
     return MasterListState(
-        detector=PresidioEngine(settings, recognizers, nlp_engine=nlp_engine),
+        detector=PresidioEngine(
+            settings,
+            recognizers,
+            nlp_engine=nlp_engine,
+            model_recognizers=[gliner] if gliner else [],
+        ),
         master_map=repo.master_map(),
         counts=repo.counts_by_category(),
         issues=repo.quality_report(),
@@ -76,7 +93,7 @@ def _build_master_list_bundle(
 def create_app(port: int = PORT) -> FastAPI:
     """Build the web app: wire adapters into the API context.
 
-    The NLP engine loads once per process. The master-list bundle is cached
+    The NLP engine and the GLiNER model load once per process. The master-list bundle is cached
     on the workbook's path and modification time, and ``refresh_master_list``
     clears it for a Box sync that has not changed the mtime yet.
     """
@@ -90,6 +107,13 @@ def create_app(port: int = PORT) -> FastAPI:
             nlp.append(PresidioEngine._create_nlp_engine(current_settings()))
         return nlp[0]
 
+    gliner: list[EntityRecognizer | None] = []
+
+    def gliner_model() -> EntityRecognizer | None:
+        if not gliner:
+            gliner.append(PresidioEngine._create_gliner(current_settings()))
+        return gliner[0]
+
     def load_master_list() -> MasterListState:
         settings = current_settings()
         path = settings.master_list_file
@@ -100,7 +124,7 @@ def create_app(port: int = PORT) -> FastAPI:
         with lock:
             if cache.get("key") != (str(path), mtime):
                 cache["state"] = _build_master_list_bundle(
-                    settings, nlp_engine(), mtime
+                    settings, nlp_engine(), mtime, gliner_model()
                 )
                 cache["key"] = (str(path), mtime)
             state = cache["state"]

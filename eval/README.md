@@ -12,6 +12,18 @@ just eval --ocr                 # add scanned PDFs (much slower)
 just eval --baseline eval/results/<earlier>.json
 ```
 
+The run uses the shipped settings, GLiNER included. To compare against or
+try something else:
+
+```bash
+just eval --no-gliner                 # spaCy only, as before GLiNER
+just eval --gliner-threshold 0.7      # another GLiNER cut-off
+uv run --with "en_core_web_trf @ <wheel url>" python -m eval.run --spacy-model en_core_web_trf
+```
+
+Run long evals on mains power: on battery the laptop throttles and a run
+can take several times longer.
+
 ## What it does
 
 1. **Builds a synthetic corpus** (`corpus.py`): a master list in the

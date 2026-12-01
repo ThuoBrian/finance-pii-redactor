@@ -26,7 +26,26 @@ dependencies = [
     "fastapi>=0.115,<1.0",
     "uvicorn>=0.30,<1.0",
     "python-multipart>=0.0.20,<1.0",
+    # The second name model (Settings.gliner_model). transformers 5 can't read
+    # its tokenizer; sentencepiece loads that tokenizer, and protobuf must be
+    # at least the version its files were generated with.
+    "gliner>=0.2.30,<0.3",
+    "transformers>=4.51,<5",
+    "sentencepiece>=0.2",
+    "protobuf>=7.36.1",
+    # Listed directly only so the CPU-only source below applies to it.
+    "torch>=2.6",
 ]
+
+# torch (needed by gliner) from the CPU-only index on Windows and Linux. The
+# default Linux wheel pulls in about 2.5 GB of GPU libraries nobody here uses.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform != 'darwin'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 
 [dependency-groups]
@@ -83,6 +102,8 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 # Test functions are self-describing by name; don't require docstrings.
 "tests/**" = ["D103"]
+# app.py turns Hugging Face network access off before its other imports.
+"app.py" = ["E402"]
 
 [tool.ruff.format]
 docstring-code-format = true
