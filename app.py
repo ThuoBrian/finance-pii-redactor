@@ -21,8 +21,18 @@ import os
 # transformers, which read these settings once, when they are imported.
 os.environ["HF_HUB_OFFLINE"] = "1"
 os.environ["TRANSFORMERS_OFFLINE"] = "1"
+# The name model's libraries print warnings on load that are harmless here but
+# look like errors in the black window (a tokenizer note, a deprecation, a
+# length default). Their real errors still show.
+os.environ["TRANSFORMERS_VERBOSITY"] = "error"
 
 import socket
+import warnings
+
+warnings.filterwarnings("ignore", message=r"`torch\.jit\.script` is deprecated")
+warnings.filterwarnings(
+    "ignore", message="The sentencepiece tokenizer that you are converting"
+)
 import threading
 import webbrowser
 

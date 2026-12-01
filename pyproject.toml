@@ -104,6 +104,8 @@ ignore = [
 "tests/**" = ["D103"]
 # app.py turns Hugging Face network access off before its other imports.
 "app.py" = ["E402"]
+# fetch_models.py turns the Xet download route off before importing it.
+"finance_redactor/infrastructure/detection/fetch_models.py" = ["E402"]
 
 [tool.ruff.format]
 docstring-code-format = true
