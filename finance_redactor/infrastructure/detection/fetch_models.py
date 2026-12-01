@@ -5,12 +5,8 @@ already on disk it makes no network request, so it is quick and works without
 internet. ``app.py`` turns Hugging Face network access off, so a missing model
 fails loudly there instead of being fetched mid-scan.
 
-A first download shows one progress bar in megabytes instead of Hugging Face's
-own bars, which stack up and garble in the Windows console. The bar measures
-the files as they grow on disk, so the download uses plain HTTP: the Xet route
-writes nothing until a file is complete. Windows already used plain HTTP
-(huggingface_hub never installs hf_xet there), and turning Xet off also drops
-its "hf_xet is not installed" warning.
+A first download shows one progress bar in megabytes, measured from the files
+as they grow on disk, in place of Hugging Face's stacked per-file bars.
 
 Not imported by the app: run it as
 ``python -m finance_redactor.infrastructure.detection.fetch_models``.
@@ -21,16 +17,22 @@ from __future__ import annotations
 import json
 import os
 import threading
-import warnings
 from pathlib import Path
 
-# Read by huggingface_hub once, when it is imported, so this comes first.
+# Read by huggingface_hub once, when it is imported, so these come first.
+# Plain HTTP, not Xet: Xet writes nothing until a file is complete, so the bar
+# would sit at 0%. Windows used HTTP already (hf_xet never installs there).
 os.environ["HF_HUB_DISABLE_XET"] = "1"
+# Our bar replaces Hugging Face's, which stack up in the Windows console.
+os.environ["HF_HUB_DISABLE_PROGRESS_BARS"] = "1"
+# Without Developer Mode, Windows copies cache files instead of linking them.
+# That works fine; the warning about it only alarms people.
+os.environ["HF_HUB_DISABLE_SYMLINKS_WARNING"] = "1"
 
 from huggingface_hub import HfApi, constants, snapshot_download
 from huggingface_hub.errors import LocalEntryNotFoundError
 from huggingface_hub.file_download import repo_folder_name
-from huggingface_hub.utils import disable_progress_bars, filter_repo_objects
+from huggingface_hub.utils import filter_repo_objects
 
 from finance_redactor.config import Settings, current_settings
 
@@ -92,6 +94,8 @@ def _download(
         " Please leave this window open...",
         flush=True,
     )
+    # A daemon thread, so Ctrl+C stops setup at once (an executor would wait
+    # for the download to finish).
     thread = threading.Thread(target=work, daemon=True)
     thread.start()
     while thread.is_alive():
@@ -129,10 +133,4 @@ def fetch(settings: Settings) -> None:
 
 
 if __name__ == "__main__":
-    # Without Windows Developer Mode the cache copies files instead of linking
-    # them. That works fine; the warning about it only alarms people.
-    warnings.filterwarnings(
-        "ignore", message="`huggingface_hub` cache-system uses symlinks"
-    )
-    disable_progress_bars()
     fetch(current_settings())
