@@ -109,6 +109,27 @@ Confidential/Highly Confidential data in a commit, PR description, or
 comment.** Use synthetic test data (see
 [docs/user-testing.md](docs/user-testing.md#test-data)).
 
+## Releasing
+
+The installers download the latest GitHub release, not `main`, so a merge
+reaches users only once it is released. To release version `X.Y.Z`:
+
+1. On a branch, set `version = "X.Y.Z"` in `pyproject.toml`, run `uv lock`,
+   and in `CHANGELOG.md` rename `[Unreleased]` to `[X.Y.Z] - <date>` above a
+   new, empty `[Unreleased]`. Open a PR and merge it.
+2. Tag the merge on `main` and push the tag:
+
+   ```bash
+   git checkout main && git pull
+   git tag vX.Y.Z
+   git push origin vX.Y.Z
+   ```
+
+The `Release` workflow (`.github/workflows/release.yml`) then publishes the
+release, with that CHANGELOG section as its notes. It refuses a tag that
+doesn't match `pyproject.toml` or has no CHANGELOG section. Use a patch
+version (`0.2.1`) for fixes and a minor one (`0.3.0`) for new features.
+
 ## Where things live
 
 - `finance_redactor/domain/` — pure business logic (pseudonymization, rules,
