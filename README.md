@@ -72,9 +72,13 @@ See **[data/README.md](data/README.md)** for what goes in that file.
 
 **All three formats:** the tool finds people, organizations, email
 addresses, and website links on its own, whether or not the name is on the
-master list. PDF also blacks out images and logos. Spotting a name that
-isn't on the list is a guess, so check the review table and untick anything
-that isn't really a name.
+master list. Two name models read each file, and the second one only ever
+adds findings: it catches names the first one misses, such as a name alone
+in a table cell, initials, `Doe, Jane` order and surnames on their own. PDF
+also blacks out images and logos. Spotting a name that isn't on the list is
+a guess, and the second model guesses generously, so expect a few things in
+the review table to untick, and scans that take longer than a simple search
+would.
 
 **Scanned PDFs:** a scanned page is a picture of text. The tool reads its
 printed text (OCR), replaces the names it finds with labels, and blacks out
@@ -126,7 +130,7 @@ supported, because a library the tool needs has no Intel-Mac build:
 curl -fsSL https://raw.githubusercontent.com/ThuoBrian/finance-pii-redactor/main/install.sh | bash
 ```
 
-Setup downloads about 500 MB and takes a few minutes, so you need internet
+Setup downloads about 2 GB and can take 10–30 minutes, so you need internet
 for this part. After that the tool works offline.
 
 A few things that surprise people the first time:
@@ -239,7 +243,9 @@ below.
 Running a round of testing before rollout?
 **[docs/user-testing.md](docs/user-testing.md)** walks testers through it: installing,
 building a small made-up master list to practise on (never real names), and
-working through Excel, PDF, and Word along with the known rough edges.
+working through Excel, PDF, and Word along with the known rough edges. Its
+**GLiNER update round** checks the second name model on realistic-sized
+files.
 
 ## For developers
 
