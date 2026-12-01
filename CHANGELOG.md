@@ -19,6 +19,12 @@ the `version` field in `pyproject.toml`.
 
 ### Changed
 
+- **Word text boxes and content controls are redacted.** Names in text boxes
+  (in the body, headers and footers) and in content controls (the fill-in
+  boxes in forms and templates) were left as they were. Both are now checked
+  like the body. A content control comes back as plain text, and the hidden
+  data a control can be linked to is removed, since Word could otherwise put
+  the name back when the file is opened.
 - **A tidier first setup.** The name model download shows one progress bar
   in megabytes ("[#####-----] 52%  580 of 1,110 MB") instead of several
   overlapping bars and a warning about a missing package. The black window

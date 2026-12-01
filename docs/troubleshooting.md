@@ -38,7 +38,8 @@ This file records known errors, edge cases, and their solutions when developing 
   - [A blacked-out image or signature could be pulled back out of a PDF](#a-blacked-out-image-or-signature-could-be-pulled-back-out-of-a-pdf)
   - [Comments, form fields, bookmarks and attachments are gone from a redacted PDF](#comments-form-fields-bookmarks-and-attachments-are-gone-from-a-redacted-pdf)
   - [Redacting a name in a PDF also blacks out/deletes part of the line above it](#redacting-a-name-in-a-pdf-also-blacks-outdeletes-part-of-the-line-above-it)
-  - [A name inside a Word text box, SmartArt, or embedded object is not detected](#a-name-inside-a-word-text-box-smartart-or-embedded-object-is-not-detected)
+  - [A name inside Word SmartArt, a chart, or an embedded object is not detected](#a-name-inside-word-smartart-a-chart-or-an-embedded-object-is-not-detected)
+  - [Word content controls are plain text in the redacted copy](#word-content-controls-are-plain-text-in-the-redacted-copy)
   - [Comments and tracked changes are gone from the redacted Word file](#comments-and-tracked-changes-are-gone-from-the-redacted-word-file)
   - [Why doesn't the tool touch dates/times?](#why-doesnt-the-tool-touch-datestimes)
   - [A town or country name is not redacted](#a-town-or-country-name-is-not-redacted)
@@ -302,11 +303,17 @@ This file records known errors, edge cases, and their solutions when developing 
 - **Cause:** `page.search_for()` returns a rect whose height comes from the font's ascent/descent metrics, not the document's actual line spacing. In a single-spaced or tightly-set document, that metrics-derived box can be taller than the real gap between lines, so the redaction rect overlaps the line above. `page.apply_redactions()` removes any glyph whose box touches the redaction rect — not just glyphs strictly inside the matched text — so the overlap doesn't just look wrong, it can actually delete characters from that other line.
 - **Solution:** `PyMuPdfDocument.redact_page` (`finance_redactor/infrastructure/documents/pdf_gateway.py`) now insets every text-match rect vertically by `_LINE_VERTICAL_INSET_RATIO` (`_tighten_to_line`) before covering it, removing the font-metrics padding while still fully covering the matched text — verified empirically (including names with descenders like `g`/`y`/`p`) that the match itself stays fully redacted at insets far larger than the one used. Image-blackout rectangles (from `page_image_rects`) are untouched by this, since they're real image bounding boxes, not font-metrics quads.
 
-### A name inside a Word text box, SmartArt, or embedded object is not detected
+### A name inside Word SmartArt, a chart, or an embedded object is not detected
 
-- **Symptom:** A name typed into a Word text box, SmartArt diagram, or embedded object is left untouched, even though the same name elsewhere in the body/table/header is pseudonymized correctly.
-- **Cause:** `PythonDocxDocument` (`finance_redactor/infrastructure/documents/docx_gateway.py`) enumerates paragraphs from the document body, table cells (including nested tables), every header and footer (default, first-page and even-page), and footnotes and endnotes - the same "only the selectable text layer is processed" limitation as scanned PDFs, just for a different Word-specific reason: text boxes/SmartArt/embedded objects store their text outside `paragraph.runs`, so python-docx's normal paragraph walk never sees it.
-- **Solution:** Retype that text as normal paragraph text, or manually redact it. Widening the gateway to also reach into text-box/SmartArt XML would be a larger follow-up if this becomes common.
+- **Symptom:** A name typed into a SmartArt diagram, a chart, or an embedded object (a pasted Excel sheet, say) is left untouched, even though the same name elsewhere in the document is pseudonymized correctly.
+- **Cause:** `PythonDocxDocument` (`finance_redactor/infrastructure/documents/docx_gateway.py`) reads the body, table cells (including nested tables), text boxes, content controls, every header and footer (default, first-page and even-page), and footnotes and endnotes. SmartArt, charts and embedded objects keep their text in separate parts of the file that it doesn't read - the same "only the text layer is processed" limit as the PDF flow, for a Word-specific reason.
+- **Solution:** Retype that text as normal paragraph text, or manually redact it.
+
+### Word content controls are plain text in the redacted copy
+
+- **Symptom:** A Word form or template with content controls (fill-in boxes, drop-downs, date pickers) comes back with ordinary text where the controls were.
+- **Cause:** Deliberate. `_unwrap_content_controls` replaces each control with its content so the text inside is scanned, and drops its settings. A control can also be bound to a Custom XML part that keeps its own copy of the value, and Word refills the control from it on open, so those parts are dropped too.
+- **Solution:** None needed: the text and its formatting stay. Keep the original file if you need the form itself.
 
 ### Comments and tracked changes are gone from the redacted Word file
 

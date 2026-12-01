@@ -194,8 +194,10 @@ what happened instead — then file it.
 
 - [ ] A test name in the document body, a table cell, and a header/footer
   are all redacted.
-- [ ] A name in a text box or SmartArt is **not** redacted — expected (see
-  [troubleshooting.md](troubleshooting.md#a-name-inside-a-word-text-box-smartart-or-embedded-object-is-not-detected)).
+- [ ] A name in a text box or a content control (a fill-in box in a form)
+  is redacted too. The control comes back as plain text.
+- [ ] A name in SmartArt or a chart is **not** redacted — expected (see
+  [troubleshooting.md](troubleshooting.md#a-name-inside-word-smartart-a-chart-or-an-embedded-object-is-not-detected)).
 - [ ] Downloaded document keeps original formatting (bold, tables, etc.)
   around the redacted text.
 - [ ] A made-up word typed into "Add something the tool missed" on the
@@ -375,5 +377,5 @@ issue](https://github.com/ThuoBrian/finance-pii-redactor/issues/new) with:
 - Whether it's reproducible on a second try.
 
 Check **[troubleshooting.md](troubleshooting.md)** first — several things that look like bugs
-(no PDF name detection, text boxes not scanned, scanned PDFs untouched) are
+(no PDF name detection, SmartArt not scanned, scanned PDFs untouched) are
 documented, deliberate limits, not something to file.
