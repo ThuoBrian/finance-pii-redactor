@@ -38,9 +38,10 @@ irm https://raw.githubusercontent.com/ThuoBrian/finance-pii-redactor/main/instal
 curl -fsSL https://raw.githubusercontent.com/ThuoBrian/finance-pii-redactor/main/install.sh | bash
 ```
 
-Pick a folder when asked, then wait — first run downloads several hundred MB
-(the language model and OCR) and needs internet once. The app opens in your browser when
-it's ready.
+Pick a folder when asked, then wait — first run downloads about 2 GB (the
+language models and OCR), can take 10–30 minutes, and needs internet once,
+including access to `huggingface.co`. The app opens in your browser when it's
+ready.
 
 If something goes wrong here, check **[troubleshooting.md's "Environment and
 setup"](troubleshooting.md#environment-and-setup)** section before reporting it.
@@ -321,6 +322,47 @@ what happened instead — then file it.
 - [ ] Redact the **same data** as both an Excel file and a PDF. The outputs
   deliberately look different (`STF-10010` vs `[001]`); they can only be
   cross-referenced through the `Internal ID`, not by eye.
+
+## GLiNER update round
+
+The update that added a second name model (GLiNER) catches more names but
+scans more slowly and flags more things that aren't names. This round checks
+whether that trade-off works on realistic files. Same rule as above:
+**synthetic data only**, so every result can be shared as-is.
+
+**Setup**
+
+- [ ] Update by pasting the install command again (your test master list is
+  kept). The first start downloads about 2 GB; leave the black window open
+  until the app opens in your browser.
+- [ ] If it says "The name model could not be downloaded", note which network
+  you were on, try another connection, and report it (see
+  [troubleshooting](troubleshooting.md#the-name-model-could-not-be-downloaded)).
+- [ ] Close the app, turn Wi-Fi off, and start it again. It should open and
+  scan as normal: after setup it never goes online.
+
+**Test files.** Make them the size of your real work, not toy examples: for
+example a 10-page PDF, a 200-row Excel sheet and a few pages of Word, plus a
+scanned PDF if you can make one (print and scan a page, or save a page as an
+image and back to PDF). Use made-up names from your test master list, and
+also some made-up names that are **not** in it.
+
+- [ ] A name on its own in a table cell is caught (Excel, and a table in a
+  PDF).
+- [ ] A name in an Excel column header is caught.
+- [ ] Initials (`J. M.`), `Surname, Given` order (`Doe, Jane`) and a
+  surname on its own are caught.
+- [ ] Nothing that the previous version caught is now missed.
+
+**Record per file** (a short table is fine):
+
+- File type and size (pages or rows).
+- Roughly how long the scan took.
+- How many items you unticked in Review as not names, with a few examples.
+- Any name that wasn't caught, and where it was (page, sheet, column).
+
+Keep using Review as usual. Don't raise the confidence slider to make the
+extra flags go away: it hides real names too.
 
 ## Reporting results
 

@@ -78,3 +78,17 @@ EML-AUTO-[A-F0-9]+
 
 # The deselect control's own verb: you untick a detection to reject it.
 [Uu]ntick(s|ed|ing)?
+[Ee]ndnotes?
+[Uu]nredacted
+[Rr]edactions
+IBANs?
+[Uu]nchecking
+[Ss]ubstrings?
+[Rr]ollouts?
+[Rr]ebas(e|ed|ing)
+[Pp]seudonymizers?
+Paybill
+[Jj]ustfile
+[Gg]ridlines
+[Cc]onfig
+Thuo

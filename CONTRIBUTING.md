@@ -12,11 +12,14 @@ Requires Python 3.12 or 3.13 and [uv](https://docs.astral.sh/uv/).
 git clone https://github.com/ThuoBrian/finance-pii-redactor.git
 cd finance-pii-redactor
 uv sync --python 3.12
+uv run python -m finance_redactor.infrastructure.detection.fetch_models
 ```
 
-This installs runtime and dev dependencies (`ruff`, `mypy`, `pytest`,
-`codespell`, type stubs) from `uv.lock`, including the pinned
-`en_core_web_lg` spaCy model.
+The first line installs runtime and dev dependencies (`ruff`, `mypy`,
+`pytest`, `codespell`, type stubs) from `uv.lock`, including the pinned
+`en_core_web_lg` spaCy model. The second downloads the pinned GLiNER name
+model (about 1.1 GB) once. The app never goes online, so it fails on the
+first scan if this step was skipped. `just setup` runs both.
 
 Common commands live in the `justfile`. Install [`just`](https://just.systems/)
 once so you can call it directly:
@@ -113,7 +116,7 @@ comment.** Use synthetic test data (see
 - `finance_redactor/application/` — use cases that orchestrate a redaction
   flow for one file format (`redact_excel.py`, `redact_pdf.py`,
   `redact_docx.py`).
-- `finance_redactor/infrastructure/` — adapters: detection (Presidio/spaCy),
+- `finance_redactor/infrastructure/` — adapters: detection (Presidio/spaCy/GLiNER),
   document I/O (openpyxl/PyMuPDF/python-docx), and the master-list
   repository.
 - `finance_redactor/presentation/` — the local web API (`api/`), the

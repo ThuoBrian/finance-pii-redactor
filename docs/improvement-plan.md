@@ -237,7 +237,7 @@ list. None should be scheduled until the team decides scope.
 ### 17. `_LEGACY_SUFFIX` mangles legitimate names
 
 - **Where:** `finance_redactor/infrastructure/names/master_list_repository.py:42-43,
-  427-433` — the regex `\s+-\s+.*$` turns "Oxfam - Kenya" into "Oxfam".
+  427-433` — the regex `\s+-\s+.*$` turns "Northwind Relief - Kenya" into "Northwind Relief".
 - **Failure:** the full form never matches, and two collapsed rows can trip
   the "conflicting IDs" quality warning, pointing the operator at the wrong
   rows.
