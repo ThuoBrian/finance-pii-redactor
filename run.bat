@@ -74,10 +74,19 @@ if defined NEEDSYNC (
         exit /b 1
     )
     copy /y "%APPDIR%\uv.lock" "!SYNCED!" >nul
-    call :ok "Program is ready."
-) else (
-    call :ok "Program is ready."
 )
+:: The name model (GLiNER) is downloaded here, once, so the app itself never
+:: goes online. Quick and offline when it is already on disk.
+set "PYTHONPATH=%APPDIR%"
+"%APPDIR%\.venv\Scripts\python.exe" -m finance_redactor.infrastructure.detection.fetch_models
+if !errorlevel! neq 0 (
+    call :error "The name model could not be downloaded."
+    call :hint "Please check your internet connection, then run this again."
+    call :bye
+    exit /b 1
+)
+set "PYTHONPATH="
+call :ok "Program is ready."
 
 :: -- 3. Make sure a Desktop shortcut exists (self-heals if missing/deleted) ----
 call :stepnum 3 3 "Checking your Desktop shortcut"

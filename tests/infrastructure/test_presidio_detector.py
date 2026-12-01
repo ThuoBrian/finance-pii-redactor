@@ -7,10 +7,11 @@ exact-span score preference, and translation to domain detections.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from unittest.mock import MagicMock, patch
 
 import pytest
-from presidio_analyzer import RecognizerResult
+from presidio_analyzer import PatternRecognizer, RecognizerResult
 
 from finance_redactor.config import DEFAULT_SETTINGS
 from finance_redactor.domain.entities import DetectionSource
@@ -214,3 +215,26 @@ def test_real_engine_respects_the_requested_entities(regex_engine) -> None:
     detections = regex_engine().analyze(text, ["EMAIL_ADDRESS"], 0.4)
 
     assert [d.entity_type for d in detections] == ["EMAIL_ADDRESS"]
+
+
+def test_gliner_is_off_when_no_model_is_set() -> None:
+    settings = replace(DEFAULT_SETTINGS, gliner_model=None)
+
+    assert PresidioEngine._create_gliner(settings) is None
+
+
+def test_model_recognizer_only_adds_detections(regex_engine) -> None:
+    """A second model (GLiNER in the app) adds names; master-list hits stay."""
+    stand_in = PatternRecognizer(supported_entity="PERSON", deny_list=["Okafor"])
+    text = "Paid to Jane Doe and Okafor on Monday"
+
+    alone = regex_engine(people=["Jane Doe"]).analyze(text, ["PERSON"], 0.35)
+    both = regex_engine(people=["Jane Doe"], model_recognizers=[stand_in]).analyze(
+        text, ["PERSON"], 0.35
+    )
+
+    assert [text[d.span.start : d.span.end] for d in alone] == ["Jane Doe"]
+    assert sorted(text[d.span.start : d.span.end] for d in both) == [
+        "Jane Doe",
+        "Okafor",
+    ]

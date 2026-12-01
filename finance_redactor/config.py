@@ -193,6 +193,14 @@ class Settings:
 
     language: str = "en"
     spacy_model: str = "en_core_web_lg"
+    # A second name model that only adds detections on top of spaCy. The
+    # detection harness (eval/) showed it catches names spaCy misses: alone in
+    # table cells, initials, "Surname, Given" and lone surnames. None turns
+    # it off. The revision pins the exact model files; 0.5 was the strictest
+    # cut-off that kept those gains.
+    gliner_model: str | None = "urchade/gliner_multi_pii-v1"
+    gliner_revision: str = "1fcf13e85f4eef5394e1fcd406cf2ca9ea82351d"
+    gliner_threshold: float = 0.5
     # Names, organizations, emails and websites, plus the masked bank/payment
     # and address types in `fixed_masks` - see the note on `_DEFAULT_AUTO_PREFIXES` above
     # for why other non-name types (e.g. DATE_TIME) must never be added here.

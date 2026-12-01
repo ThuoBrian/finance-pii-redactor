@@ -6,6 +6,17 @@ the `version` field in `pyproject.toml`.
 
 ## [Unreleased]
 
+### Added
+
+- **Finds more names.** A second name model (GLiNER) now runs alongside the
+  existing one and can only add findings, never remove them. In the
+  detection test set it cut names left readable from 138 to 12: names alone
+  in table cells, initials, Excel column headers, "Surname, Given" and lone
+  surnames are now caught. The trade-offs: Review shows more false positives
+  to untick (about 5 per document instead of 2), scans are slower, and the
+  first setup downloads about 1.7 GB more. The model is downloaded once,
+  when `run.bat` or `run.sh` starts; the app itself never goes online.
+
 ### Changed
 
 - **IPA branding.** The top bar shows the Innovations for Poverty Action

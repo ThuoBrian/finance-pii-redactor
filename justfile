@@ -13,6 +13,7 @@ default:
 # Install runtime and dev dependencies from uv.lock
 setup:
     uv sync --python 3.12
+    uv run python -m finance_redactor.infrastructure.detection.fetch_models
 
 # Ctrl+C makes the server exit non-zero; don't report that as a recipe failure.
 # Start the app on localhost (serves the committed UI bundle)

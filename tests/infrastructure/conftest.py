@@ -9,9 +9,10 @@ that part is covered with a mocked analyzer in ``test_presidio_detector.py``.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Sequence
 
 import pytest
+from presidio_analyzer import EntityRecognizer
 from presidio_analyzer.nlp_engine import NlpArtifacts, NlpEngine
 
 from finance_redactor.config import DEFAULT_SETTINGS
@@ -80,11 +81,18 @@ def regex_engine() -> Callable[..., PresidioEngine]:
     """Return a factory: ``regex_engine(people=[...], orgs=[...])``."""
 
     def build(
-        people: list[str] | None = None, orgs: list[str] | None = None
+        people: list[str] | None = None,
+        orgs: list[str] | None = None,
+        model_recognizers: Sequence[EntityRecognizer] = (),
     ) -> PresidioEngine:
         recognizers = build_custom_recognizers(
             people or [], orgs or [], DEFAULT_SETTINGS.custom_match_score
         )
-        return PresidioEngine(DEFAULT_SETTINGS, recognizers, nlp_engine=NullNlpEngine())
+        return PresidioEngine(
+            DEFAULT_SETTINGS,
+            recognizers,
+            nlp_engine=NullNlpEngine(),
+            model_recognizers=model_recognizers,
+        )
 
     return build
