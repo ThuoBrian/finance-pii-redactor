@@ -12,6 +12,14 @@ just eval --ocr                 # add scanned PDFs (much slower)
 just eval --baseline eval/results/<earlier>.json
 ```
 
+Experiments with other models (extra packages stay out of `pyproject.toml`):
+
+```bash
+uv run --with "en_core_web_trf @ <wheel url>" python -m eval.run --spacy-model en_core_web_trf
+uv run --with gliner --with "transformers<5" --with sentencepiece --with "protobuf>=7.36.1" \
+  python -m eval.run --gliner urchade/gliner_multi_pii-v1 --gliner-threshold 0.5
+```
+
 ## What it does
 
 1. **Builds a synthetic corpus** (`corpus.py`): a master list in the

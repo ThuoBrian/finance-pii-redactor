@@ -11,6 +11,7 @@ real ``data/`` folder is never read.
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import sys
 import tempfile
@@ -49,6 +50,10 @@ def main(argv: list[str] | None = None) -> int:
         if names_dir.resolve().is_relative_to(_REPO / "data"):
             raise SystemExit("refusing to run against the real data/ folder")
         settings = Settings(names_dir=names_dir)
+        if args.spacy_model:
+            settings = dataclasses.replace(settings, spacy_model=args.spacy_model)
+        if args.gliner:
+            _add_gliner(args.gliner, args.gliner_threshold)
         settings.master_list_file.write_bytes(built.master_list)
         outputs, detections = _redact_all(built, settings, ocr=args.ocr)
 
@@ -57,6 +62,9 @@ def main(argv: list[str] | None = None) -> int:
         "seed": args.seed,
         "size": args.size,
         "ocr": args.ocr,
+        "spacy_model": args.spacy_model or Settings.spacy_model,
+        "gliner": args.gliner,
+        "gliner_threshold": args.gliner_threshold if args.gliner else None,
         "seconds": round(time.perf_counter() - started, 1),
     }
     _print(report)
@@ -71,6 +79,20 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--size", type=int, default=200, help="number of documents")
     parser.add_argument("--ocr", action="store_true", help="include scanned PDFs")
     parser.add_argument("--baseline", type=Path, help="earlier report to compare")
+    parser.add_argument(
+        "--spacy-model", help="experiment: another spaCy model (e.g. en_core_web_trf)"
+    )
+    parser.add_argument(
+        "--gliner",
+        metavar="MODEL",
+        help="experiment: add a GLiNER recognizer (Hugging Face id) on top of spaCy",
+    )
+    parser.add_argument(
+        "--gliner-threshold",
+        type=float,
+        default=0.3,
+        help="experiment: GLiNER's own confidence cut-off (default 0.3)",
+    )
     return parser.parse_args(argv)
 
 
@@ -186,10 +208,38 @@ def _pct(value: float | None) -> str:
     return "n/a" if value is None else f"{value:.1%}"
 
 
+def _add_gliner(model_name: str, threshold: float) -> None:
+    """Experiment only: give every PresidioEngine one extra GLiNER recognizer.
+
+    It only adds detections (Presidio unions recognizer results); spaCy and the
+    master list still run as shipped. Needs ``gliner`` installed, e.g.
+    ``uv run --with gliner python -m eval.run --gliner urchade/gliner_multi_pii-v1``.
+    """
+    from presidio_analyzer.predefined_recognizers import GLiNERRecognizer
+
+    recognizer = GLiNERRecognizer(
+        model_name=model_name,
+        entity_mapping={"person": "PERSON", "organization": "ORGANIZATION"},
+        threshold=threshold,
+    )
+    original = PresidioEngine.__init__
+
+    def patched(self: PresidioEngine, *a: Any, **kw: Any) -> None:
+        original(self, *a, **kw)
+        self._analyzer.registry.add_recognizer(recognizer)
+
+    PresidioEngine.__init__ = patched  # type: ignore[method-assign]
+
+
 def _write(report: dict[str, Any], args: argparse.Namespace) -> Path:
     _RESULTS.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    path = _RESULTS / f"seed{args.seed}-size{args.size}-{stamp}.json"
+    tag = "".join(
+        f"-{t}"
+        for t in (args.spacy_model, args.gliner and f"gliner{args.gliner_threshold}")
+        if t
+    )
+    path = _RESULTS / f"seed{args.seed}-size{args.size}{tag}-{stamp}.json"
     path.write_text(json.dumps(report, indent=2), encoding="utf-8")
     return path
 
