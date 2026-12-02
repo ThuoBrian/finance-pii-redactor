@@ -6,17 +6,24 @@ exposes only the operations the use case needs: enumerating paragraph
 text, and splicing pseudonyms back into the underlying runs so unaffected
 text keeps its original formatting.
 
-Three clean-ups run on open, before any text is read, in every XML part:
+Four clean-ups run on open, before any text is read, in every XML part:
 
 - Tracked changes are accepted (``_accept_revisions``): runs inside
   ``<w:ins>`` are invisible to ``paragraph.runs``, and ``<w:del>`` keeps the
   deleted text and the reviewer's name in the saved file.
-- Comments are removed (``_remove_comment_anchors``, ``_drop_comment_parts``):
+- Comments are removed (``_remove_comment_anchors``, ``_drop_unscanned_parts``):
   the comment text and its author are both PII, and neither is a paragraph
   the use case could scan.
 - Hyperlinks are stripped (``_strip_hyperlinks``): the target could be
   ``mailto:`` a person, and ``paragraph.runs`` skips the runs inside
   ``<w:hyperlink>``, so without this a link's visible text was never scanned.
+- Content controls are unwrapped (``_unwrap_content_controls``): their
+  content becomes ordinary text, which ``paragraph.runs`` and
+  ``document.paragraphs`` can then reach. The Custom XML parts a control can
+  be bound to are dropped as well, since they hold their own copy of its value.
+
+Text boxes need no clean-up, only reading: ``_text_box_paragraphs`` adds their
+paragraphs to the blocks.
 """
 
 from __future__ import annotations
@@ -71,12 +78,21 @@ _NOTE_RELATIONSHIPS = (RT.FOOTNOTES, RT.ENDNOTES)
 PartFactory.part_type_for.setdefault(CT.WML_FOOTNOTES, XmlPart)
 PartFactory.part_type_for.setdefault(CT.WML_ENDNOTES, XmlPart)
 
-# Comment text, extra comment data, and the reviewer list (people.xml, which
-# names everyone who commented or tracked a change) all hang off the main
-# document part. Matched on the last path segment because the newer ones live
-# under Microsoft's namespaces, not the ISO ones python-docx names.
-_COMMENT_RELATIONSHIPS = frozenset(
-    {"comments", "commentsExtended", "commentsIds", "commentsExtensible", "people"}
+# Parts hanging off the main document part that are dropped, not scanned:
+# comment text, extra comment data, the reviewer list (people.xml, which names
+# everyone who commented or tracked a change), and Custom XML data (a content
+# control's bound value, SharePoint fields). Matched on the last path segment
+# because the newer ones live under Microsoft's namespaces, not the ISO ones
+# python-docx names.
+_DROPPED_RELATIONSHIPS = frozenset(
+    {
+        "comments",
+        "commentsExtended",
+        "commentsIds",
+        "commentsExtensible",
+        "people",
+        "customXml",
+    }
 )
 
 
@@ -281,18 +297,55 @@ def _remove_comment_anchors(part: XmlPart) -> None:
             parent.remove(element)
 
 
-def _drop_comment_parts(document: Document) -> None:
-    """Unlink the comment and reviewer parts; unlinked parts are not saved."""
+def _drop_unscanned_parts(document: Document) -> None:
+    """Unlink the comment, reviewer and Custom XML parts; unlinked parts are not saved."""
     rels = document.part.rels
     for r_id in [
         r_id
         for r_id, rel in rels.items()
-        if rel.reltype.rsplit("/", 1)[-1] in _COMMENT_RELATIONSHIPS
+        if rel.reltype.rsplit("/", 1)[-1] in _DROPPED_RELATIONSHIPS
     ]:
         rels.pop(r_id)
 
 
+_SDT = qn("w:sdt")
+_SDT_CONTENT = qn("w:sdtContent")
+
+
+def _unwrap_content_controls(part: XmlPart) -> None:
+    """Replace every content control with its content, at any level.
+
+    A control (``w:sdt``) can wrap runs, paragraphs, tables, rows or cells,
+    and each of those is then out of reach of ``paragraph.runs``,
+    ``document.paragraphs``, ``table.rows`` or ``row.cells``. Its properties
+    go too: a data binding there would let Word refill the name on open.
+    """
+    for sdt in list(part.element.iter(_SDT)):
+        parent = sdt.getparent()
+        if parent is None:
+            continue
+        content = sdt.find(_SDT_CONTENT)
+        index = parent.index(sdt)
+        for offset, child in enumerate([] if content is None else list(content)):
+            parent.insert(index + offset, child)
+        parent.remove(sdt)
+
+
 _P = qn("w:p")
+_TXBX_CONTENT = qn("w:txbxContent")
+
+
+def _text_box_paragraphs(part: XmlPart) -> list[Paragraph]:
+    """Every paragraph inside a text box in one part, tables in the box included.
+
+    Word saves a modern text box twice (the drawing and an older VML copy for
+    other readers), and both hold the text, so both are returned.
+    """
+    return [
+        Paragraph(cast(CT_P, p), cast(t.ProvidesStoryPart, part))
+        for p in part.element.iter(_P)
+        if next(p.iterancestors(_TXBX_CONTENT), None) is not None
+    ]
 
 
 def _note_paragraphs(document: Document) -> list[Paragraph]:
@@ -323,18 +376,20 @@ def _collect_paragraphs(document: Document) -> list[Paragraph]:
     visited. Headers/footers linked across sections (``is_linked_to_previous``)
     share the same underlying part, so each distinct part is only visited once
     (tracked by ``id(part)``) to avoid scanning/replacing the same text twice.
-    Footnote and endnote paragraphs are read at any depth (including tables).
+    Footnote and endnote paragraphs are read at any depth (including tables
+    and text boxes). Text boxes in the body, headers and footers are read too.
 
-    Tracked changes and comments never reach here: both are dealt with on open
-    (see the module docstring), so there is nothing of theirs left to scan.
+    Tracked changes, comments and content controls never reach here: all are
+    dealt with on open (see the module docstring).
 
-    Known limitation: text inside text boxes, SmartArt, and embedded objects
-    is not part of ``paragraph.runs`` and is not scanned - mirrors the PDF
-    flow's "only the selectable text layer is processed" limitation.
+    Known limitation: text inside SmartArt, charts and embedded objects lives
+    in other parts and is not scanned - mirrors the PDF flow's "only the
+    selectable text layer is processed" limitation.
     """
     paragraphs = list(document.paragraphs)
     for table in document.tables:
         paragraphs.extend(_table_paragraphs(table))
+    paragraphs.extend(_text_box_paragraphs(document.part))
 
     seen_part_ids: set[int] = set()
     for section in document.sections:
@@ -358,6 +413,7 @@ def _collect_paragraphs(document: Document) -> list[Paragraph]:
             paragraphs.extend(header_or_footer.paragraphs)
             for table in header_or_footer.tables:
                 paragraphs.extend(_table_paragraphs(table))
+            paragraphs.extend(_text_box_paragraphs(header_or_footer.part))
     paragraphs.extend(_note_paragraphs(document))
     return paragraphs
 
@@ -368,14 +424,16 @@ class PythonDocxDocument:
     def __init__(self, document: Document) -> None:
         """Wrap an already-open python-docx ``Document`` and index its blocks.
 
-        Tracked changes are accepted, comments removed and hyperlinks stripped
-        first, so the blocks hold the document's final, visible text.
+        Tracked changes are accepted, comments removed, content controls
+        unwrapped and hyperlinks stripped first, so the blocks hold the
+        document's final, visible text.
         """
         self._document = document
         for part in _xml_parts(document):
             _accept_revisions(part)
             _remove_comment_anchors(part)
-        _drop_comment_parts(document)
+            _unwrap_content_controls(part)
+        _drop_unscanned_parts(document)
         self._removed_links = _strip_hyperlinks(document)
         self._paragraphs = _collect_paragraphs(document)
 

@@ -500,3 +500,103 @@ def test_footnote_and_endnote_text_is_scanned_and_redacted(kind, content_type, r
 
     _assert_gone(output, _NAME)
     assert f"word/{kind}s.xml" in _zip_parts(output)  # redacted, not dropped
+
+
+# --- Text boxes and content controls -------------------------------------------
+
+_BOX_NS = (
+    'xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" '
+    'xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" '
+    'xmlns:v="urn:schemas-microsoft-com:vml"'
+)
+
+
+def _text_box_run(text: str):
+    """Build a run holding a text box as Word saves one: a drawing and a VML copy."""
+    box = f"<w:txbxContent><w:p><w:r><w:t>{text}</w:t></w:r></w:p></w:txbxContent>"
+    return _xml(
+        f"<w:r {_BOX_NS}><mc:AlternateContent>"
+        f'<mc:Choice Requires="wps"><w:drawing><wps:txbx>{box}</wps:txbx>'
+        f"</w:drawing></mc:Choice>"
+        f"<mc:Fallback><w:pict><v:shape><v:textbox>{box}</v:textbox></v:shape>"
+        f"</w:pict></mc:Fallback></mc:AlternateContent></w:r>"
+    )
+
+
+@pytest.mark.parametrize("where", ["body", "header"])
+def test_text_box_text_is_scanned_and_redacted_in_both_copies(where):
+    def build(document):
+        paragraph = document.add_paragraph("See box")
+        if where == "header":
+            paragraph = document.sections[0].header.paragraphs[0]
+        paragraph._p.append(_text_box_run(f"Prepared by {_NAME}"))
+
+    source = _build_docx(build)
+    assert _NAME.encode() in _all_zip_text(source)
+    gateway = PythonDocxDocument.open(source)
+
+    assert _redact_token(gateway, _NAME) == 2  # the drawing and its VML copy
+    output = gateway.to_bytes()
+
+    _assert_gone(output, _NAME)
+    assert Document(BytesIO(output)).paragraphs[0].text == "See box"
+
+
+def _wrap_in_content_control(element) -> None:
+    """Put ``element`` inside a content control, where it stood."""
+    control = _xml(
+        '<w:sdt><w:sdtPr><w:alias w:val="Payee"/></w:sdtPr><w:sdtContent/></w:sdt>'
+    )
+    element.addprevious(control)
+    control[-1].append(element)
+
+
+@pytest.mark.parametrize("level", ["run", "paragraph", "table cell"])
+def test_content_control_text_is_scanned_and_the_control_removed(level):
+    def build(document):
+        if level == "run":
+            paragraph = document.add_paragraph("Paid to ")
+            _wrap_in_content_control(paragraph.add_run(_NAME)._r)
+        elif level == "paragraph":
+            _wrap_in_content_control(document.add_paragraph(f"Paid to {_NAME}")._p)
+        else:
+            table = document.add_table(rows=1, cols=1)
+            table.cell(0, 0).text = _NAME
+            _wrap_in_content_control(table.rows[0]._tr.tc_lst[0])
+
+    source = _build_docx(build)
+    assert b"<w:sdt>" in _all_zip_text(source)
+    gateway = PythonDocxDocument.open(source)
+
+    assert _redact_token(gateway, _NAME) == 1
+    _assert_gone(gateway.to_bytes(), _NAME, "<w:sdt", "Payee")
+
+
+def test_bound_content_control_loses_its_binding_and_data_part():
+    from docx.opc.constants import RELATIONSHIP_TYPE as RT
+    from docx.opc.packuri import PackURI
+    from docx.opc.part import Part
+
+    def build(document):
+        document.element.body.insert(
+            0,
+            _xml(
+                '<w:sdt><w:sdtPr><w:dataBinding w:xpath="/data/payee" '
+                'w:storeItemID="{00000000-0000-0000-0000-000000000001}"/></w:sdtPr>'
+                f"<w:sdtContent><w:p><w:r><w:t>{_NAME}</w:t></w:r></w:p>"
+                "</w:sdtContent></w:sdt>"
+            ),
+        )
+        data = Part(
+            PackURI("/customXml/item9.xml"),
+            "application/xml",
+            f"<data><payee>{_NAME}</payee></data>".encode(),
+            document.part.package,
+        )
+        document.part.relate_to(data, RT.CUSTOM_XML)
+
+    output = _open_and_redact(build)
+
+    _assert_gone(output, _NAME, "dataBinding")
+    assert not [name for name in _zip_parts(output) if name.startswith("customXml/")]
+    assert Document(BytesIO(output)).paragraphs[0].text == "STF-1"

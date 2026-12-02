@@ -97,9 +97,10 @@ checked like any other text. Excel output never keeps links.
 **Comments and tracked changes, in Word:** comments are removed, along with
 who wrote them. Tracked changes are accepted: inserted text becomes normal
 text and is checked, and deleted text is dropped, so neither the old wording
-nor the reviewer's name stays in the file. Footnotes, endnotes, and every
-header and footer (including first-page and even-page ones) are checked like
-the body.
+nor the reviewer's name stays in the file. Footnotes, endnotes, text boxes,
+content controls (the fill-in boxes in forms), and every header and footer
+(including first-page and even-page ones) are checked like the body. A content
+control comes back as plain text.
 
 **Bank and payment details, in all three formats:** card numbers, IBANs,
 Kenyan bank account numbers, M-Pesa till/paybill numbers, and SWIFT/BIC
