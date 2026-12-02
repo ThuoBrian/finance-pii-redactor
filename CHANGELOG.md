@@ -6,7 +6,7 @@ the `version` field in `pyproject.toml`.
 
 ## [Unreleased]
 
-## [0.2.0] - 2026-12-01
+## [0.2.0] - 2026-12-02
 
 First tagged release.
 
