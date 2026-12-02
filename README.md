@@ -151,8 +151,8 @@ installer adds that shortcut. If it isn't there, double-click **`run.bat`**
 in the folder you installed into. On macOS/Linux, run **`./run.sh`** in that
 folder.
 
-**Updating:** paste the same install command again. Your master list is kept
-as it is.
+**Updating:** paste the same install command again. It installs the latest
+release, and your master list is kept as it is.
 
 If your team shares one master list from a Box folder, there's a one-time
 setup for that in **[docs/box-setup.md](docs/box-setup.md)**. Installing or

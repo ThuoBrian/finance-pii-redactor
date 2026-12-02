@@ -6,8 +6,16 @@ the `version` field in `pyproject.toml`.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-02
+
+First tagged release.
+
 ### Added
 
+- **Versioned releases.** The installers now download the latest release
+  (this one is `v0.2.0`) instead of whatever was last merged, and say which
+  version they installed. Updating still means pasting the install command
+  again.
 - **Finds more names.** A second name model (GLiNER) now runs alongside the
   existing one and can only add findings, never remove them. In the
   detection test set it cut names left readable from 138 to 12: names alone

@@ -5,7 +5,7 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/ThuoBrian/finance-pii-redactor/main/install.sh | bash
 #
-# It asks where to install, downloads the latest version there, and starts the
+# It asks where to install, downloads the latest release there, and starts the
 # app. The first launch sets up the environment (a few minutes, once).
 # Running it again updates an existing install: it asks first, keeps the old
 # copy until the new one is in place, and never replaces a folder that is not
@@ -193,17 +193,37 @@ fi
 ok "Installing to $TARGET"
 
 # -- 2. Download (public repo, no login) --------------------------------------
-step 2 4 "Downloading the latest version"
-TARBALL_URL="https://github.com/$REPO/archive/refs/heads/$BRANCH.tar.gz"
+step 2 4 "Downloading the latest release"
 TMP_DIR="$(mktemp -d)"
 
+# The latest release's tag, read from where GitHub's "latest release" page
+# redirects to (.../releases/tag/v0.2.0). No API call, so no rate limit on a
+# shared office connection.
+LATEST_URL="https://github.com/$REPO/releases/latest"
 if command -v curl >/dev/null 2>&1; then
-    curl -fsSL "$TARBALL_URL" -o "$TMP_DIR/src.tar.gz" &
+    LANDED="$(curl -fsSL -o /dev/null -w '%{url_effective}' "$LATEST_URL" || true)"
 elif command -v wget >/dev/null 2>&1; then
-    wget -qO "$TMP_DIR/src.tar.gz" "$TARBALL_URL" &
+    LANDED="$(wget -S --spider "$LATEST_URL" 2>&1 | awk '/^ *[Ll]ocation: /{u=$2} END{print u}' || true)"
 else
     problem "This installer needs curl or wget."
     exit 1
+fi
+TAG="${LANDED##*/}"
+case "$TAG" in
+    v[0-9]*) ;;
+    *)
+        problem "Could not find the latest release."
+        hint "Check your internet connection, then paste the install line again:"
+        hint "  $ONE_LINER"
+        exit 1
+        ;;
+esac
+TARBALL_URL="https://github.com/$REPO/archive/refs/tags/$TAG.tar.gz"
+
+if command -v curl >/dev/null 2>&1; then
+    curl -fsSL "$TARBALL_URL" -o "$TMP_DIR/src.tar.gz" &
+else
+    wget -qO "$TMP_DIR/src.tar.gz" "$TARBALL_URL" &
 fi
 if ! spin $! "Downloading, please wait..."; then
     problem "The download failed."
@@ -211,9 +231,9 @@ if ! spin $! "Downloading, please wait..."; then
     hint "  $ONE_LINER"
     exit 1
 fi
-ok "Downloaded $(awk -v b="$(wc -c < "$TMP_DIR/src.tar.gz")" 'BEGIN { printf "%.1f", b / 1048576 }') MB."
+ok "Downloaded version $TAG ($(awk -v b="$(wc -c < "$TMP_DIR/src.tar.gz")" 'BEGIN { printf "%.1f", b / 1048576 }') MB)."
 
-# The tarball contains a single top-level <repo>-<branch> folder.
+# The tarball contains a single top-level <repo>-<version> folder.
 mkdir "$TMP_DIR/src"
 tar -xzf "$TMP_DIR/src.tar.gz" -C "$TMP_DIR/src"
 EXTRACTED="$(find "$TMP_DIR/src" -mindepth 1 -maxdepth 1 -type d | head -n 1)"

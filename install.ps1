@@ -4,7 +4,7 @@
 #
 #   irm https://raw.githubusercontent.com/ThuoBrian/finance-pii-redactor/main/install.ps1 | iex
 #
-# It asks where to install, downloads the latest version there, adds a
+# It asks where to install, downloads the latest release there, adds a
 # "Finance PII Redactor" shortcut to the Desktop and Start menu, and starts the
 # app. The first launch sets up the environment (a few minutes, once).
 # Running it again updates an existing install: it asks first, keeps the old
@@ -166,17 +166,24 @@ try {
     Write-Ok "Installing to $Target"
 
     # -- 2. Download ----------------------------------------------------------
-    Write-Step 2 4 'Downloading the latest version'
+    Write-Step 2 4 'Downloading the latest release'
     New-Item -ItemType Directory -Path $tmp -Force | Out-Null
     $zip = Join-Path $tmp 'src.zip'
     # Windows PowerShell 5.1 can default to TLS 1.0; GitHub needs 1.2.
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
     # The progress bar makes Invoke-WebRequest many times slower on 5.1.
     $ProgressPreference = 'SilentlyContinue'
-    Invoke-WebRequest -Uri "https://github.com/$Repo/archive/refs/heads/$Branch.zip" -OutFile $zip -UseBasicParsing
-    Write-Ok ('Downloaded {0:N1} MB.' -f ((Get-Item $zip).Length / 1MB))
+    # The latest release's tag, read from where GitHub's "latest release" page
+    # redirects to (.../releases/tag/v0.2.0). No API call, so no rate limit on
+    # a shared office connection.
+    $page = (Invoke-WebRequest -Uri "https://github.com/$Repo/releases/latest" -UseBasicParsing).BaseResponse
+    $landed = if ($page.ResponseUri) { $page.ResponseUri } else { $page.RequestMessage.RequestUri }  # 5.1 / 7+
+    $tag = $landed.Segments[-1]
+    if ($tag -notmatch '^v\d') { throw 'No release has been published yet. Please ask the maintainer.' }
+    Invoke-WebRequest -Uri "https://github.com/$Repo/archive/refs/tags/$tag.zip" -OutFile $zip -UseBasicParsing
+    Write-Ok ('Downloaded version {0} ({1:N1} MB).' -f $tag, ((Get-Item $zip).Length / 1MB))
 
-    # The zip contains a single top-level <repo>-<branch> folder.
+    # The zip contains a single top-level <repo>-<version> folder.
     Expand-Archive -Path $zip -DestinationPath (Join-Path $tmp 'src') -Force
     $extracted = Get-ChildItem (Join-Path $tmp 'src') -Directory | Select-Object -First 1
     Write-Ok 'Unpacked.'
