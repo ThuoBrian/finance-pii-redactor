@@ -95,5 +95,5 @@ def test_the_threshold_slider_cannot_switch_off_bank_detail_masks() -> None:
     """The slider's top value must not exceed the bank-detail pattern score."""
     from finance_redactor.infrastructure.detection import financial_recognizers
 
-    assert DEFAULT_SETTINGS.max_threshold <= financial_recognizers._SCORE
+    assert DEFAULT_SETTINGS.max_threshold <= financial_recognizers.PATTERN_SCORE
     assert DEFAULT_SETTINGS.max_threshold < DEFAULT_SETTINGS.custom_match_score

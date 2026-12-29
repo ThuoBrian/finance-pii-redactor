@@ -102,6 +102,15 @@ content controls (the fill-in boxes in forms), and every header and footer
 (including first-page and even-page ones) are checked like the body. A content
 control comes back as plain text.
 
+**Phone numbers, in all three formats:** Kenyan numbers in any usual
+layout (`0712 345 678`, `+254 712 345 678`, `020 1234567`) and any number
+written with its country code (`+44 20 7946 0958`) become `[PHONE]`. The
+tool only catches numbers that exist in a real phone numbering plan, so it
+leaves invoice and reference numbers alone. Two kinds slip through: another country's
+number written without its country code, and a number Excel stored without
+its leading 0 (`712345678`). See
+[troubleshooting](docs/troubleshooting.md#a-phone-number-was-not-redacted).
+
 **Bank and payment details, in all three formats:** card numbers, IBANs,
 Kenyan bank account numbers, M-Pesa till/paybill numbers, and SWIFT/BIC
 codes. They're replaced with a fixed mask such as `[ACCOUNT]` or `[CARD]`,
@@ -229,6 +238,12 @@ means approved for Internal data: not Confidential, not Highly Confidential.
   own. It is **Internal**, and you can keep it with the redacted PDF. What has
   to stay locked down is the master list, which is the only thing that turns
   an ID number back into a name.
+- **One catch, in every format:** a name that isn't on the master list gets
+  a flagged `AUTO-` code made from the name itself. It doesn't show the name,
+  but someone who guesses the name can check the guess against it. Before
+  sharing outside the team, add flagged names to the master list and run
+  again. See
+  [troubleshooting](docs/troubleshooting.md#someone-could-work-out-which-name-an-auto--code-stands-for).
 - **Excel and Word name mapping, and the optional PDF mapping with names:**
   real names next to their codes, so **Confidential**. Store them somewhere
   else, securely, and never send them with the redacted file.

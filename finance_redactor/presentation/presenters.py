@@ -94,8 +94,8 @@ THRESHOLD_HELP = (
 )
 ENTITY_HELP = (
     "The kinds of sensitive information to look for: people, organizations, "
-    "email addresses, websites, and bank or payment details (shown as a fixed "
-    "mask like [ACCOUNT] rather than a pseudonym). Remove a kind only if you "
+    "email addresses, websites, phone numbers, and bank or payment details "
+    "(shown as a fixed mask like [PHONE] or [ACCOUNT] rather than a pseudonym). Remove a kind only if you "
     "are sure the file has none of it."
 )
 

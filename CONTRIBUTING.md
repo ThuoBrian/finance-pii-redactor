@@ -72,6 +72,10 @@ uv run pytest
 uv run codespell
 ```
 
+Lint includes ruff's security rules (`S`). In app code, fix a finding
+rather than silence it; a `# noqa: S...` needs a comment saying why the
+code is safe.
+
 `uv run ruff format` (without `--check`) will fix formatting in place.
 `uv run pytest` enforces an 80% coverage floor on all of
 `finance_redactor/`, the web API included (it is tested through FastAPI's
@@ -97,6 +101,23 @@ just eval --baseline eval/results/<that file>.json   # on your branch
 ```
 
 See [eval/README.md](eval/README.md) for what it measures.
+
+If you changed `pyproject.toml`, `uv.lock` or `frontend/package-lock.json`,
+check the locked packages for known vulnerabilities. CI's Security workflow
+runs this on every PR and every Monday:
+
+```bash
+just audit
+```
+
+When it fails, update the package (`uv lock --upgrade-package <name>`, or
+`npm --prefix frontend update <name>`). If no fixed version exists, or a
+version cap such as `transformers<5` blocks it, read the advisory. If the
+affected code is something this app never calls, add the ID to
+`audit_ignore` in the justfile with a comment saying why, and remove it once
+a fix can be installed. Two packages can't be audited: the CPU build of
+torch (its `+cpu` version isn't on PyPI) and the spaCy model (installed from
+a URL).
 
 If you changed prose in `README.md`, `docs/`, or `data/README.md`, also run
 [Vale](https://vale.sh/) (config in `.vale.ini`):

@@ -6,12 +6,34 @@ the `version` field in `pyproject.toml`.
 
 ## [Unreleased]
 
+### Added
+
+- **Phone numbers are redacted.** In Excel, Word and PDF, a phone number
+  now becomes `[PHONE]`, like a bank account becomes `[ACCOUNT]`. Kenyan
+  numbers are caught in any usual layout, with or without `+254`, and any
+  other country's number when it's written with its country code. Only
+  real, dialable numbers count, so invoice and reference numbers stay as
+  they are. Not caught: another country's number without its country code,
+  and an Excel number that lost its leading 0.
+
 ### Fixed
 
 - **Unticking a term in Excel's Review step works on the first click.**
   Clicking a term's box when no term was selected yet jumped the page to
   that term in the preview, and the click was lost, so the term stayed
   ticked. Now only the preview table scrolls.
+
+### Security
+
+- **Libraries with known vulnerabilities updated.** Eleven libraries the app
+  installs alongside its own code (urllib3, requests, starlette, pillow and
+  others) had published security fixes that hadn't been picked up. All are
+  now on fixed versions. A new weekly check flags the next one.
+- **Documented: an `AUTO-` code can confirm a guessed name.** The code given
+  to a name that isn't on the master list is a hash of the name, so anyone
+  who guesses the name can check it against the code. The README and
+  troubleshooting guide no longer say these codes can't identify anyone,
+  and explain what to do before sharing a file outside the team.
 
 ## [0.2.0] - 2026-12-02
 

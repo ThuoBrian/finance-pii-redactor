@@ -68,6 +68,22 @@ eval *args:
 spell:
     uv run codespell
 
+# Advisories pip-audit skips on purpose. transformers stays below 5 for GLiNER
+# (pyproject.toml), and every advisory here is in code this app never runs:
+# training (Trainer), the `transformers serve` server, checkpoint conversion
+# scripts, remote model code and save_pretrained. The app only loads one
+# pinned model, offline. Re-check each new one; drop these when GLiNER can
+# use transformers 5.
+# pillow (via rapidocr): CVE-2026-137940 is in ImageMath's integer divide,
+# which neither rapidocr nor PyMuPDF calls. Drop it once pillow ships a fix.
+audit_ignore := "--ignore-vuln CVE-2026-137940 --ignore-vuln PYSEC-2025-217 --ignore-vuln PYSEC-2026-2288 --ignore-vuln PYSEC-2026-2289 --ignore-vuln PYSEC-2026-2290 --ignore-vuln PYSEC-2026-3929 --ignore-vuln PYSEC-2026-4174 --ignore-vuln CVE-2026-145808"
+
+# Known vulnerabilities in the locked Python and npm dependencies (needs internet)
+audit:
+    uv export --frozen --no-emit-project --all-groups --quiet -o build/audit-requirements.txt
+    uv run --only-group dev pip-audit --disable-pip --require-hashes --progress-spinner off -r build/audit-requirements.txt {{audit_ignore}}
+    npm --prefix frontend audit --audit-level=moderate
+
 # Prose lint (needs Vale installed separately)
 docs:
     vale README.md docs/ data/README.md

@@ -50,7 +50,7 @@ def test_unknown_name_gets_stable_auto_id():
 def test_auto_id_is_eight_hex_chars_of_sha1_of_the_normalized_name():
     # 8 hex chars (32 bits), up from 5: a collision silently merges two
     # identities in the crosswalk.
-    digest = hashlib.sha1(b"jane doe").hexdigest()[:8].upper()
+    digest = hashlib.sha1(b"jane doe").hexdigest()[:8].upper()  # noqa: S324
 
     pseudonym = Pseudonymizer({}, _AUTO_PREFIXES).assign("PERSON", "Jane Doe").pseudonym
 

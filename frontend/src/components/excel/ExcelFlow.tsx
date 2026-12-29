@@ -190,8 +190,8 @@ export function ExcelFlow({
                 />
                 <p className="text-muted">
                   Names are replaced with codes such as STF-10010, and changed
-                  cells are yellow. Bank and payment details show as a mask such
-                  as [ACCOUNT]. Tab names and column headers are checked too.
+                  cells are yellow. Phone numbers and bank and payment details
+                  show as a mask such as [PHONE] or [ACCOUNT]. Tab names and column headers are checked too.
                 </p>
                 {d.formatting_note && (
                   <details>

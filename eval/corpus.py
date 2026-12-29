@@ -86,7 +86,7 @@ def build(seed: int, size: int, *, ocr: bool = False) -> Corpus:
 
     Without ``ocr`` no scanned PDFs are made, since nothing could read them.
     """
-    rng = random.Random(seed)
+    rng = random.Random(seed)  # noqa: S311 - a repeatable test corpus, not a secret
     pools = _pools(rng)
     types = [t for t in FILE_TYPES if ocr or t != "pdf_scanned"]
     docs: list[Doc] = []

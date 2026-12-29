@@ -26,6 +26,10 @@ from finance_redactor.infrastructure.detection.custom_recognizer import (
 from finance_redactor.infrastructure.detection.financial_recognizers import (
     build_financial_recognizers,
 )
+from finance_redactor.infrastructure.detection.phone_recognizer import (
+    PRESIDIO_PHONE_RECOGNIZER,
+    build_phone_recognizer,
+)
 from finance_redactor.infrastructure.detection.recasing import recase_uppercase
 
 # Presidio finds these by regex alone, never via spaCy, so they are pattern
@@ -60,12 +64,15 @@ class PresidioEngine:
             supported_languages=[settings.language],
         )
         # Card numbers and IBANs are already in Presidio's default registry;
-        # only the labelled Kenyan formats and addresses need adding.
+        # only the labelled Kenyan formats and addresses need adding. Its phone
+        # recognizer is swapped for one with this tool's regions and score.
+        self._analyzer.registry.remove_recognizer(PRESIDIO_PHONE_RECOGNIZER)
         for recognizer in [
             *recognizers,
             *model_recognizers,
             *build_financial_recognizers(),
             *build_address_recognizers(),
+            build_phone_recognizer(settings.phone_regions),
         ]:
             self._analyzer.registry.add_recognizer(recognizer)
 
