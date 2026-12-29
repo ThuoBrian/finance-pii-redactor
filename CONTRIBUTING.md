@@ -81,6 +81,16 @@ code is safe.
 `finance_redactor/`, the web API included (it is tested through FastAPI's
 `TestClient`; see `tests/presentation/test_api*.py`).
 
+If you changed `frontend/` or the web API, also run the browser tests. They
+upload a made-up file in each format, untick a finding on Review, download
+the result and check it. They need a browser, so they aren't part of
+`just check`; CI runs them in their own job:
+
+```bash
+uv run playwright install chromium   # once
+just e2e
+```
+
 If you changed detection (recognizers, thresholds, matching, the PDF or
 OCR text path), run the detection harness before and after and put both
 summaries in the PR. It's slow, so it isn't part of `just check`:

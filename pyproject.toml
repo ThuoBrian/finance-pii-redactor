@@ -57,6 +57,7 @@ dev = [
     "pip-audit>=2.9",
     "pytest>=8.0.0",
     "pytest-cov>=7.1.0",
+    "pytest-playwright>=0.7",
     "ruff>=0.7.4",
     "rust-just>=1.58.0",
     "types-openpyxl>=3.1.5.20260807",
@@ -117,7 +118,10 @@ docstring-code-line-length = 88
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
-addopts = "--cov=finance_redactor --cov-report=term-missing --cov-fail-under=80"
+# Browser tests (tests/e2e/) need a browser installed, so the default run
+# leaves them out; `just e2e` runs them.
+addopts = "--cov=finance_redactor --cov-report=term-missing --cov-fail-under=80 -m 'not e2e'"
+markers = ["e2e: drives the real UI in a browser (run with `just e2e`)"]
 
 [tool.coverage.run]
 # Every layer is measured, presentation included: the web API is tested

@@ -16,6 +16,13 @@ the `version` field in `pyproject.toml`.
   they are. Not caught: another country's number without its country code,
   and an Excel number that lost its leading 0.
 
+### Fixed
+
+- **Unticking a term in Excel's Review step works on the first click.**
+  Clicking a term's box when no term was selected yet jumped the page to
+  that term in the preview, and the click was lost, so the term stayed
+  ticked. Now only the preview table scrolls.
+
 ### Security
 
 - **Libraries with known vulnerabilities updated.** Eleven libraries the app
