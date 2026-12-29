@@ -6,6 +6,13 @@ the `version` field in `pyproject.toml`.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Unticking a term in Excel's Review step works on the first click.**
+  Clicking a term's box when no term was selected yet jumped the page to
+  that term in the preview, and the click was lost, so the term stayed
+  ticked. Now only the preview table scrolls.
+
 ## [0.2.0] - 2026-12-02
 
 First tagged release.

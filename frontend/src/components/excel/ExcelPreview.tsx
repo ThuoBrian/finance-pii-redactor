@@ -64,10 +64,20 @@ export function ExcelPreview({
         })()
       : null;
 
+  // Scroll the table only, never the page: scrollIntoView would also move
+  // the window, and a page that moves under the mouse between press and
+  // release swallows the click that selected the term (the first untick in
+  // Review did nothing).
   useEffect(() => {
-    if (!target) return;
-    const cell = scroller.current?.querySelector<HTMLElement>('[data-focus="true"]');
-    cell?.scrollIntoView?.({ block: "center", inline: "center" });
+    const box = scroller.current;
+    const cell = box?.querySelector<HTMLElement>('[data-focus="true"]');
+    if (!target || !box || !cell) return;
+    const c = cell.getBoundingClientRect();
+    const b = box.getBoundingClientRect();
+    box.scrollBy?.({
+      top: c.top - b.top - (b.height - c.height) / 2,
+      left: c.left - b.left - (b.width - c.width) / 2,
+    });
   }, [target, focus?.seq]);
 
   if (preview.error) return <Notice tone="danger">{preview.error.message}</Notice>;

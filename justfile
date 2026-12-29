@@ -55,6 +55,12 @@ typecheck:
 test:
     uv run pytest
 
+# Upload, Review and Download in a real browser, per format. Uses the
+# committed bundle, so run `just web-build` first if frontend/ changed.
+# First time only: uv run playwright install chromium
+e2e:
+    uv run pytest tests/e2e -m e2e --no-cov
+
 # Detection test harness: synthetic corpus through the real pipeline (slow)
 eval *args:
     uv run python -m eval.run {{args}}
