@@ -6,6 +6,8 @@ the `version` field in `pyproject.toml`.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-29
+
 ### Added
 
 - **Phone numbers are redacted.** In Excel, Word and PDF, a phone number
