@@ -156,12 +156,12 @@ _DEFAULT_AUTO_PREFIXES: Mapping[str, str] = MappingProxyType(
     }
 )
 
-# Bank and payment details, and postal/street addresses, are replaced with a
-# fixed mask, not a pseudonym: there is nothing to decode, and they never enter
+# Bank and payment details, phone numbers and postal/street addresses are
+# replaced with a fixed mask, not a pseudonym: there is nothing to decode, and they never enter
 # the crosswalk or the PDF mapping file. Kept short because the PDF gateway
 # draws the replacement inside the original text's box. Detection lives in
 # Presidio's card/IBAN recognizers and in infrastructure/detection/
-# financial_recognizers.py and address_recognizers.py.
+# financial_recognizers.py, phone_recognizer.py and address_recognizers.py.
 _DEFAULT_FIXED_MASKS: Mapping[str, str] = MappingProxyType(
     {
         "CREDIT_CARD": "[CARD]",
@@ -169,6 +169,7 @@ _DEFAULT_FIXED_MASKS: Mapping[str, str] = MappingProxyType(
         "KE_BANK_ACCOUNT": "[ACCOUNT]",
         "MPESA_NUMBER": "[MPESA]",
         "SWIFT_CODE": "[SWIFT]",
+        "PHONE_NUMBER": "[PHONE]",
         "ADDRESS": "[ADDRESS]",
     }
 )
@@ -201,8 +202,13 @@ class Settings:
     gliner_model: str | None = "urchade/gliner_multi_pii-v1"
     gliner_revision: str = "1fcf13e85f4eef5394e1fcd406cf2ca9ea82351d"
     gliner_threshold: float = 0.5
-    # Names, organizations, emails and websites, plus the masked bank/payment
-    # and address types in `fixed_masks` - see the note on `_DEFAULT_AUTO_PREFIXES` above
+    # Countries whose local phone formats ("0712 345 678") are matched. A
+    # number with its country code ("+44 ...") is matched from any country.
+    # More regions mean more reference numbers masked by mistake: US formats
+    # match about a third of random 10-digit numbers. See phone_recognizer.py.
+    phone_regions: tuple[str, ...] = ("KE",)
+    # Names, organizations, emails and websites, plus the masked bank/payment,
+    # phone and address types in `fixed_masks` - see the note on `_DEFAULT_AUTO_PREFIXES` above
     # for why other non-name types (e.g. DATE_TIME) must never be added here.
     supported_entities: tuple[str, ...] = (
         "PERSON",

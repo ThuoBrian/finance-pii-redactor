@@ -21,7 +21,7 @@ from presidio_analyzer import AnalysisExplanation, EntityRecognizer, RecognizerR
 
 # Above the PDF flow's 0.4 threshold and the UI's default, below a master-list
 # hit. The label requirement is what makes these reliable, not the score.
-_SCORE = 0.85
+PATTERN_SCORE = 0.85
 
 # Label words match in any case; the values themselves are digits, except
 # SWIFT codes, which are uppercase by definition and matched that way.
@@ -74,10 +74,10 @@ class LabelledNumberRecognizer(EntityRecognizer):
                 entity_type=entity,
                 start=match.start("value"),
                 end=match.end("value"),
-                score=_SCORE,
+                score=PATTERN_SCORE,
                 analysis_explanation=AnalysisExplanation(
                     recognizer=self.__class__.__name__,
-                    original_score=_SCORE,
+                    original_score=PATTERN_SCORE,
                     pattern_name=entity,
                     pattern=self._pattern.pattern,
                     textual_explanation=f"Labelled {entity.lower()} value",
