@@ -6,6 +6,18 @@ the `version` field in `pyproject.toml`.
 
 ## [Unreleased]
 
+### Security
+
+- **Libraries with known vulnerabilities updated.** Eleven libraries the app
+  installs alongside its own code (urllib3, requests, starlette, pillow and
+  others) had published security fixes that hadn't been picked up. All are
+  now on fixed versions. A new weekly check flags the next one.
+- **Documented: an `AUTO-` code can confirm a guessed name.** The code given
+  to a name that isn't on the master list is a hash of the name, so anyone
+  who guesses the name can check it against the code. The README and
+  troubleshooting guide no longer say these codes can't identify anyone,
+  and explain what to do before sharing a file outside the team.
+
 ## [0.2.0] - 2026-12-02
 
 First tagged release.
