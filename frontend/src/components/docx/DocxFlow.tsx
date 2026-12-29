@@ -96,8 +96,8 @@ export function DocxFlow({
           Ready to redact
         </h1>
         <p className="mt-2 leading-relaxed text-muted">
-          Names, organizations, emails, websites, bank details and addresses are
-          found automatically. Missed a name? You can add it on the next step.
+          Names, organizations, emails, websites, phone numbers, bank details and
+          addresses are found automatically. Missed a name? You can add it on the next step.
         </p>
         <Customize hint="kinds of information, confidence">
           <DetectionFields
@@ -197,9 +197,9 @@ export function DocxFlow({
                 tracker={flow.tracker}
               />
               <p className="text-muted">
-                Names are replaced with codes such as STF-10010. Bank and
-                payment details and addresses show as a mask such as
-                [ACCOUNT].
+                Names are replaced with codes such as STF-10010. Phone numbers,
+                bank and payment details and addresses show as a mask such as
+                [PHONE] or [ACCOUNT].
                 {d.removed_links > 0 &&
                   ` ${plural(d.removed_links, "hyperlink target")} removed; the link text stays, redacted where it matched.`}
               </p>

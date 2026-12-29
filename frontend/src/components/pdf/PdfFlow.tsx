@@ -118,8 +118,8 @@ export function PdfFlow({
         </h1>
         <p className="mt-2 leading-relaxed text-muted">
           {o.total_pages > 0 && `${plural(o.total_pages, "page")}. `}
-          Names, organizations, emails, websites, bank details and addresses are
-          found automatically. Images are blacked out. Missed a name? You can add
+          Names, organizations, emails, websites, phone numbers, bank details and
+          addresses are found automatically. Images are blacked out. Missed a name? You can add
           it on the next step.
         </p>
         <Customize hint="labels or black boxes, images, scanned pages">
@@ -370,7 +370,7 @@ export function PdfFlow({
                 <p className="text-muted">
                   {d.blackout
                     ? "Matched text and images are covered with black boxes."
-                    : "Names become labels such as [001]; bank details and addresses become masks such as [ACCOUNT]."}
+                    : "Names become labels such as [001]; phone numbers, bank details and addresses become masks such as [PHONE] or [ACCOUNT]."}
                   {d.removed_links > 0 &&
                     ` ${plural(d.removed_links, "link target")} removed, link text kept.`}
                 </p>

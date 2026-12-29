@@ -6,6 +6,16 @@ the `version` field in `pyproject.toml`.
 
 ## [Unreleased]
 
+### Added
+
+- **Phone numbers are redacted.** In Excel, Word and PDF, a phone number
+  now becomes `[PHONE]`, like a bank account becomes `[ACCOUNT]`. Kenyan
+  numbers are caught in any usual layout, with or without `+254`, and any
+  other country's number when it's written with its country code. Only
+  real, dialable numbers count, so invoice and reference numbers stay as
+  they are. Not caught: another country's number without its country code,
+  and an Excel number that lost its leading 0.
+
 ### Security
 
 - **Libraries with known vulnerabilities updated.** Eleven libraries the app

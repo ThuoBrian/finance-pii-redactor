@@ -102,6 +102,15 @@ content controls (the fill-in boxes in forms), and every header and footer
 (including first-page and even-page ones) are checked like the body. A content
 control comes back as plain text.
 
+**Phone numbers, in all three formats:** Kenyan numbers in any usual
+layout (`0712 345 678`, `+254 712 345 678`, `020 1234567`) and any number
+written with its country code (`+44 20 7946 0958`) become `[PHONE]`. The
+tool only catches numbers that exist in a real phone numbering plan, so it
+leaves invoice and reference numbers alone. Two kinds slip through: another country's
+number written without its country code, and a number Excel stored without
+its leading 0 (`712345678`). See
+[troubleshooting](docs/troubleshooting.md#a-phone-number-was-not-redacted).
+
 **Bank and payment details, in all three formats:** card numbers, IBANs,
 Kenyan bank account numbers, M-Pesa till/paybill numbers, and SWIFT/BIC
 codes. They're replaced with a fixed mask such as `[ACCOUNT]` or `[CARD]`,
