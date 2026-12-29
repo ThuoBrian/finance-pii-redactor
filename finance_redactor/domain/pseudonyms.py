@@ -338,7 +338,9 @@ class Pseudonymizer:
 
     def _auto_pseudonym(self, entity_type: str, normalized: str) -> str:
         prefix = self._auto_prefixes.get(entity_type) or entity_type[:3].upper()
-        digest = hashlib.sha1(normalized.encode("utf-8")).hexdigest()
+        # Not a secret: anyone who guesses the name can recompute this hash,
+        # so an AUTO- code hides a name only from someone with no guess.
+        digest = hashlib.sha1(normalized.encode("utf-8")).hexdigest()  # noqa: S324
         return f"{prefix}-AUTO-{digest[:_AUTO_HASH_LENGTH].upper()}"
 
 

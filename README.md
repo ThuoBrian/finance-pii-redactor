@@ -238,6 +238,12 @@ means approved for Internal data: not Confidential, not Highly Confidential.
   own. It is **Internal**, and you can keep it with the redacted PDF. What has
   to stay locked down is the master list, which is the only thing that turns
   an ID number back into a name.
+- **One catch, in every format:** a name that isn't on the master list gets
+  a flagged `AUTO-` code made from the name itself. It doesn't show the name,
+  but someone who guesses the name can check the guess against it. Before
+  sharing outside the team, add flagged names to the master list and run
+  again. See
+  [troubleshooting](docs/troubleshooting.md#someone-could-work-out-which-name-an-auto--code-stands-for).
 - **Excel and Word name mapping, and the optional PDF mapping with names:**
   real names next to their codes, so **Confidential**. Store them somewhere
   else, securely, and never send them with the redacted file.
