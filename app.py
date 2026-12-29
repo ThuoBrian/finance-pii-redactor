@@ -35,6 +35,7 @@ warnings.filterwarnings(
 )
 import threading
 import webbrowser
+from typing import cast
 
 from fastapi import FastAPI
 from presidio_analyzer import EntityRecognizer
@@ -137,9 +138,8 @@ def create_app(port: int = PORT) -> FastAPI:
                     settings, nlp_engine(), mtime, gliner_model()
                 )
                 cache["key"] = (str(path), mtime)
-            state = cache["state"]
-            assert isinstance(state, MasterListState)
-            return state
+            # Only load_master_list writes this key, always a MasterListState.
+            return cast(MasterListState, cache["state"])
 
     ocr: list[OcrEngine | None] = []
 

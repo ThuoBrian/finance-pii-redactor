@@ -1,0 +1,42 @@
+name: Security
+
+# Known vulnerabilities in the locked dependencies. Separate from CI so the
+# weekly run can flag a new advisory in a week with no pushes; a fix then
+# arrives as a lockfile update. Locally: `just audit`.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: Install Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      # Only the dev tools (pip-audit, just) are installed; the app's own
+      # packages are read from uv.lock, not installed.
+      - name: Audit Python and npm dependencies
+        run: uv run --only-group dev just audit
